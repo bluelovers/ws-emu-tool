@@ -127,6 +127,4 @@ function snes_update_all_records()
   end
   return string.format("updated=%d skipped=%d", updated, skipped)
 end
-
-snes_update_all_records()
 -- &gt;&gt;&gt; END SNES9X-SHARED &lt;&lt;&lt;
