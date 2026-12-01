@@ -1,4 +1,5 @@
--- &gt;&gt;&gt; BEGIN SNES9X-SHARED snes9x 共用代碼 &lt;&lt;&lt;
+-- BEGIN SNES9X-SHARED snes9x 共用代碼 ===
+
 -- 以下 API 由 snes9x 相關表格共用：基準位址取自 address list 中
 -- base record 的 &lt;Address&gt;，據此把任意模組位址改寫成 "&lt;base&gt;+/-0xDELTA"。
 -- 該 record 或 its Address 欄位不存在時一律拋錯，避免靜默產生錯誤位址。
@@ -127,4 +128,5 @@ function snes_update_all_records()
   end
   return string.format("updated=%d skipped=%d", updated, skipped)
 end
--- &gt;&gt;&gt; END SNES9X-SHARED &lt;&lt;&lt;
+
+-- END SNES9X-SHARED ===
