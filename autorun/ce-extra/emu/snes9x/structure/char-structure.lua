@@ -1,6 +1,16 @@
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
+
+-- 角色記錄間距：分組名「角色 +50」= 每角色 0x50 byte（由既有位址反推驗證）。
+local CHAR_STRIDE = 0x50
+-- 每組角色數。
+local GROUP_SIZE = 10
+-- 無既有編號可收割時的預設角色數。
+local DEFAULT_COUNT = 60
+-- 模板角色編號：結構取自 [root > 000]。
+local TEMPLATE_INDEX = "000"
+
 -- 角色結構產生邏輯。
 --
--- 呼叫：CE Lua 主控台或 MCP evaluate_lua 執行 snes_build_char_structure()。
 --   opts.count      重建範圍 001..count；缺省取既有最大編號，再缺省 60。
 --                   給定值小於既有編號時，超出範圍的角色會隨舊結構一併移除。
 --   opts.root_desc  根分組描述，缺省 "角色 +50"。
@@ -18,18 +28,6 @@
 --   5. 模板欄位的 DropDownList 不隨結構複製（CE Lua 未確立 StringList 寫入方式，
 --      且長腳本中段失敗不會回滾）；需要下拉選單時對個別欄位手動補上。
 --   6. 回傳字串含收尾驗證（groups/characters/fields 實際值/預期值）與錯誤計數。
-
-dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
-
--- 角色記錄間距：分組名「角色 +50」= 每角色 0x50 byte（由既有位址反推驗證）。
-local CHAR_STRIDE = 0x50
--- 每組角色數。
-local GROUP_SIZE = 10
--- 無既有編號可收割時的預設角色數。
-local DEFAULT_COUNT = 60
--- 模板角色編號：結構取自 [root > 000]。
-local TEMPLATE_INDEX = "000"
-
 function snes_build_char_structure(opts)
 	opts = opts or {}
 	local root_desc = opts.root_desc or "角色 +50"
