@@ -11,3 +11,6 @@
 ## 載入時初始化
 
 若檔案需要在載入時進行操作，可回傳一個 function：`init.lua` 會在該檔載入後立即呼叫它，並傳入 `SELF_DIR`（ce-extra 目錄的絕對路徑），供檔案從正確位置讀取資源。
+
+
+- https://github.com/cheat-engine/cheat-engine/
