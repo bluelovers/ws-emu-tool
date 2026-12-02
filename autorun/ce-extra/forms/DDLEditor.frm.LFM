@@ -1,0 +1,294 @@
+object DDLEditor: TCEForm
+  Left = 589
+  Height = 750
+  Top = 249
+  Width = 663
+  ActiveControl = mmList
+  Caption = 'Dropdown List Editor'
+  ClientHeight = 750
+  ClientWidth = 663
+  Color = clWindow
+  Constraints.MinHeight = 275
+  Constraints.MinWidth = 510
+  DesignTimePPI = 120
+  DoubleBuffered = True
+  Font.CharSet = ANSI_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -15
+  Font.Name = 'JetBrains Mono'
+  Font.Pitch = fpFixed
+  ParentDoubleBuffered = False
+  LCLVersion = '3.4.0.0'
+  object gbDropDownList: TCEGroupBox
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = Owner
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    AnchorSideBottom.Side = asrBottom
+    Left = 5
+    Height = 50
+    Top = 5
+    Width = 653
+    Anchors = [akTop, akLeft, akRight]
+    BorderSpacing.Left = 5
+    BorderSpacing.Top = 5
+    BorderSpacing.Right = 5
+    Caption = 'Dropdown List'
+    ClientHeight = 26
+    ClientWidth = 649
+    ParentBackground = False
+    ParentFont = False
+    TabOrder = 1
+    object cbDropDownList: TCEComboBox
+      AnchorSideLeft.Control = gbDropDownList
+      AnchorSideTop.Control = gbDropDownList
+      AnchorSideRight.Control = btnRefreshDropDown
+      Left = 5
+      Height = 23
+      Top = 1
+      Width = 319
+      Anchors = [akTop, akLeft, akRight]
+      BorderSpacing.Left = 5
+      BorderSpacing.Top = 1
+      BorderSpacing.Right = 5
+      Color = 3487029
+      Font.Color = 16119285
+      ItemHeight = 17
+      ParentFont = False
+      ReadOnly = True
+      Style = csOwnerDrawFixed
+      TabOrder = 0
+    end
+    object btnSaveDropDown: TCEButton
+      AnchorSideTop.Control = gbDropDownList
+      AnchorSideRight.Control = btnAddDropDown
+      Left = 409
+      Height = 25
+      Top = 0
+      Width = 75
+      Anchors = [akTop, akRight]
+      BorderSpacing.Right = 5
+      Caption = 'Save'
+      TabOrder = 1
+    end
+    object btnAddDropDown: TCEButton
+      AnchorSideTop.Control = gbDropDownList
+      AnchorSideRight.Control = btnDeleteDropDown
+      Left = 489
+      Height = 25
+      Top = 0
+      Width = 75
+      Anchors = [akTop, akRight]
+      BorderSpacing.Right = 5
+      Caption = 'Add'
+      TabOrder = 2
+    end
+    object btnDeleteDropDown: TCEButton
+      AnchorSideTop.Control = gbDropDownList
+      AnchorSideRight.Control = gbDropDownList
+      AnchorSideRight.Side = asrBottom
+      Left = 569
+      Height = 25
+      Top = 0
+      Width = 75
+      Anchors = [akTop, akRight]
+      BorderSpacing.Right = 5
+      Caption = 'Delete'
+      TabOrder = 3
+    end
+    object btnRefreshDropDown: TCEButton
+      AnchorSideTop.Control = gbDropDownList
+      AnchorSideRight.Control = btnSaveDropDown
+      Left = 329
+      Height = 25
+      Top = 0
+      Width = 75
+      Anchors = [akTop, akRight]
+      BorderSpacing.Right = 5
+      Caption = 'Refresh'
+      TabOrder = 4
+    end
+  end
+  object mmList: TCEMemo
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = gbDropDownList
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    AnchorSideBottom.Side = asrBottom
+    Left = 5
+    Height = 473
+    Top = 60
+    Width = 653
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    BorderSpacing.Left = 5
+    BorderSpacing.Top = 5
+    BorderSpacing.Right = 5
+    BorderStyle = bsNone
+    Color = 2763306
+    Font.CharSet = ANSI_CHARSET
+    Font.Color = 16119285
+    Font.Height = -15
+    Font.Name = 'JetBrains Mono'
+    Font.Pitch = fpFixed
+    ParentFont = False
+    ScrollBars = ssAutoBoth
+    TabOrder = 0
+    WordWrap = False
+    SelStart = 0
+    SelLength = 0
+  end
+  object gbOptions: TCEGroupBox
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = mmList
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Left = 5
+    Height = 93
+    Top = 538
+    Width = 653
+    Anchors = [akTop, akLeft, akRight]
+    BorderSpacing.Left = 5
+    BorderSpacing.Top = 5
+    BorderSpacing.Right = 5
+    Caption = 'Options'
+    ClientHeight = 65
+    ClientWidth = 649
+    ParentBackground = False
+    TabOrder = 3
+    object chkReadOnly: TCECheckBox
+      AnchorSideLeft.Control = gbOptions
+      AnchorSideTop.Control = gbOptions
+      Left = 5
+      Height = 27
+      Top = 0
+      Width = 102
+      BorderSpacing.Left = 5
+      Caption = 'Read Only'
+      TabOrder = 0
+    end
+    object chkDescriptionOnly: TCECheckBox
+      AnchorSideLeft.Control = chkReadOnly
+      AnchorSideLeft.Side = asrBottom
+      AnchorSideTop.Control = gbOptions
+      Left = 112
+      Height = 27
+      Top = 0
+      Width = 165
+      BorderSpacing.Left = 5
+      Caption = 'Description Only'
+      TabOrder = 1
+    end
+    object chkDisplayLike: TCECheckBox
+      AnchorSideLeft.Control = chkDescriptionOnly
+      AnchorSideLeft.Side = asrBottom
+      AnchorSideTop.Control = gbOptions
+      AnchorSideRight.Side = asrBottom
+      Left = 282
+      Height = 27
+      Top = 0
+      Width = 354
+      BorderSpacing.Left = 5
+      Caption = 'Display values like the dropdown list'
+      TabOrder = 2
+    end
+    object chkOutputLog: TCECheckBox
+      AnchorSideTop.Control = gbOptions
+      AnchorSideRight.Control = gbOptions
+      AnchorSideRight.Side = asrBottom
+      Left = 533
+      Height = 27
+      Top = 32
+      Width = 111
+      Anchors = [akRight, akBottom]
+      BorderSpacing.Right = 5
+      Caption = 'Output Log'
+      TabOrder = 3
+    end
+  end
+  object gbMatch: TCEGroupBox
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = gbOptions
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Control = btnExecute
+    AnchorSideBottom.Control = Owner
+    AnchorSideBottom.Side = asrBottom
+    Left = 5
+    Height = 109
+    Top = 636
+    Width = 448
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    BorderSpacing.Left = 5
+    BorderSpacing.Top = 5
+    BorderSpacing.Right = 5
+    BorderSpacing.Bottom = 5
+    Caption = 'Match Items'
+    ClientHeight = 81
+    ClientWidth = 444
+    ParentBackground = False
+    TabOrder = 2
+    object mmMatch: TCEMemo
+      AnchorSideLeft.Control = gbMatch
+      AnchorSideTop.Control = gbMatch
+      AnchorSideRight.Control = gbMatch
+      AnchorSideRight.Side = asrBottom
+      AnchorSideBottom.Control = gbMatch
+      AnchorSideBottom.Side = asrBottom
+      Left = 5
+      Height = 76
+      Hint = 'Format:'#13#10'Description Search String(:Parent Description Search String)'#13#10'...'#13#10'..'#13#10'.'
+      Top = 0
+      Width = 434
+      Anchors = [akTop, akLeft, akRight, akBottom]
+      BorderSpacing.Left = 5
+      BorderSpacing.Right = 5
+      BorderSpacing.Bottom = 5
+      BorderStyle = bsNone
+      Color = 2763306
+      Font.CharSet = ANSI_CHARSET
+      Font.Color = 16119285
+      Font.Height = -15
+      Font.Name = 'JetBrains Mono'
+      Font.Pitch = fpFixed
+      ParentFont = False
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 0
+      SelStart = 0
+      SelLength = 0
+    end
+  end
+  object btnExecute: TCEButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    AnchorSideBottom.Control = btnDone
+    Left = 458
+    Height = 50
+    Hint = 'Add saved dropdown lists to memory records.'
+    Top = 640
+    Width = 200
+    Anchors = [akRight, akBottom]
+    BorderSpacing.Right = 5
+    BorderSpacing.Bottom = 5
+    Caption = 'Execute'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 4
+  end
+  object btnDone: TCEButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    AnchorSideBottom.Control = Owner
+    AnchorSideBottom.Side = asrBottom
+    Left = 458
+    Height = 50
+    Top = 695
+    Width = 200
+    Anchors = [akRight, akBottom]
+    BorderSpacing.Right = 5
+    BorderSpacing.Bottom = 5
+    Caption = 'Done'
+    TabOrder = 5
+  end
+end
