@@ -1965,7 +1965,8 @@
     </CheatEntry>
   </CheatEntries>
   <UserdefinedSymbols/>
-  <LuaScript>-- custom APIs appended via MCP
+  <LuaScript>
+-- custom APIs appended via MCP
 function ce_mcp_custom_api_demo(value)
   return "custom_api_called:" .. tostring(value)
 end
@@ -1979,6 +1980,5 @@ snes_build_char_structure()
 snes_update_all_records()
 
 -- END SNES9X-SHARED ===
-
 </LuaScript>
 </CheatTable>
