@@ -38,8 +38,9 @@ local function getLuaScript()
 				mbOK)
 		else
 			messageDialog(
-			'Main Lua script not found.' ..
-			'\r\n' .. 'No Lua script window is open.' .. '\r\n' .. 'Open the main Lua script first, then retry.', mtError, mbOK)
+				'Main Lua script not found.' ..
+				'\r\n' .. 'No Lua script window is open.' .. '\r\n' .. 'Open the main Lua script first, then retry.', mtError,
+				mbOK)
 		end
 	end
 	return lines
@@ -254,9 +255,9 @@ local function updateConfig()
 	DDLEditor.configFile.add("DDLEditor.OutputLog = " .. tostring(DDLEditor.OutputLog))
 	DDLEditor.configFile.add("DDLEditor.Prefix = " .. DDLEditor.Prefix:sub(0, string.len(DDLEditor.Prefix) - 1))
 	DDLEditor.configFile.add("DDLEditor.NamesPrefix = " .. DDLEditor.NamesPrefix:sub(0, string.len(DDLEditor.NamesPrefix) -
-	1))
+		1))
 	DDLEditor.configFile.add("DDLEditor.OptionsPrefix = " ..
-	DDLEditor.OptionsPrefix:sub(0, string.len(DDLEditor.OptionsPrefix) - 1))
+		DDLEditor.OptionsPrefix:sub(0, string.len(DDLEditor.OptionsPrefix) - 1))
 end
 
 --Load config file
@@ -407,10 +408,10 @@ local function DDLEditor_save()
 				DDLEditor.chkDisplayLike.Checked == false)
 	then
 		replacePattern[3] = itemName[3] ..
-		' = {' ..
-		'DropDownReadOnly=' .. tostring(DDLEditor.chkReadOnly.Checked) ..
-		', DropDownDescriptionOnly=' .. tostring(DDLEditor.chkDescriptionOnly.Checked) ..
-		', DisplayAsDropDownListItem=' .. tostring(DDLEditor.chkDisplayLike.Checked) .. '}'
+				' = {' ..
+				'DropDownReadOnly=' .. tostring(DDLEditor.chkReadOnly.Checked) ..
+				', DropDownDescriptionOnly=' .. tostring(DDLEditor.chkDescriptionOnly.Checked) ..
+				', DisplayAsDropDownListItem=' .. tostring(DDLEditor.chkDisplayLike.Checked) .. '}'
 	else
 		replacePattern[3] = ''
 	end
@@ -564,12 +565,13 @@ local function DDLEditor_rename()
 			local luaScript = getLuaScript()
 			if luaScript == nil then return end
 			luaScript.Text = luaScript.Text:gsub(
-			DDLEditor.Prefix .. DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex], DDLEditor.Prefix .. newName)
+				DDLEditor.Prefix .. DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],
+				DDLEditor.Prefix .. newName)
 			luaScript.Text = luaScript.Text:gsub(
-			DDLEditor.NamesPrefix .. DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],
+				DDLEditor.NamesPrefix .. DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],
 				DDLEditor.NamesPrefix .. newName)
 			luaScript.Text = luaScript.Text:gsub(
-			DDLEditor.OptionsPrefix .. DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],
+				DDLEditor.OptionsPrefix .. DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],
 				DDLEditor.OptionsPrefix .. newName)
 			DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex] = newName
 		end
