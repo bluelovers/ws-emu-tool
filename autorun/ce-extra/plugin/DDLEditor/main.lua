@@ -616,9 +616,16 @@ local function DDLEditor_readOption(options, name, index)
 	return value == true
 end
 
+--Applies a dropdown list to the address list entries selected by a name list.
+--list holds the dropdown values.
+--listName holds Lua patterns matched against each entry's description.
+--Written as 'name:parent', it also requires the parent's description to match.
+--listOptions holds the optional display flags.
 function addDropDownList(list,...)
 	local listName, listOptions = ...
+	--Without a name list no entry can be selected, so there is nothing to apply.
 	if listName == nil then return end
+	--An absent options table reads as all three flags false.
 	if listOptions == nil then listOptions = {} end
 	--Convert listName to Stringlist---
     local tmp = createStringlist()
@@ -636,8 +643,10 @@ function addDropDownList(list,...)
 				if al[i].Description:match(listName[j]) then
 					--Output Log--------------------------------------------------------------------------
 					if DDLEditor ~= nil and  DDLEditor.OutputLog == true then
+						local id = string.format("%-15s %s","Node ID:",tostring(al[i].ID))
 						local a = string.format("%-15s %s","Match Found @","\""..al[i].Description.."\"")
 						local b = string.format("%-15s %s","Matched Name:","\""..listName[j].."\"\r\n")
+						print(id)
 						print(a)
 						print(b)
 					end
@@ -655,9 +664,11 @@ function addDropDownList(list,...)
 					if al[i].Parent.Description:match(splitParent) and (al[i].Description:match(splitName) or splitName == "*") then
 						--Output Log--------------------------------------------------------------------------
 						if DDLEditor ~= nil and DDLEditor.OutputLog == true then
+							local id = string.format("%-15s %s","Node ID:",tostring(al[i].ID))
 							local a = string.format("%-15s %s","Match Found @","\""..al[i].Description.."\"")
 							local b = string.format("%-15s %s","Matched Name:","\""..splitName.."\"")
 							local c = string.format("%-25s %s","Parent:","\""..al[i].Parent.Description.."\"\r\n")
+							print(id)
 							print(a)
 							print(b)
 							print(c)
