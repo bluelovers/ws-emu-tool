@@ -32,17 +32,18 @@ local function detectEol(text)
 	return "\r\n"
 end
 
---Splits text into lines without their line endings.
+--Splits text into lines without their line endings, also dropping the \r of
+--a CRLF pair so it cannot leak into the reassembled text.
 local function splitLines(text)
 	local lines = {}
 	local pos = 1
 	while true do
 		local nl = string.find(text, "\n", pos, true)
 		if nl == nil then
-			lines[#lines + 1] = string.sub(text, pos)
+			lines[#lines + 1] = (string.sub(text, pos):gsub("\r$", ""))
 			return lines
 		end
-		lines[#lines + 1] = string.sub(text, pos, nl - 1)
+		lines[#lines + 1] = (string.sub(text, pos, nl - 1):gsub("\r$", ""))
 		pos = nl + 1
 	end
 end
@@ -66,7 +67,7 @@ end
 
 --Removes blank lines at the start and end of the code, keeping the
 --indentation of the first and last real code lines.
---Returns the trimmed code.
+--Returns the trimmed code joined with the line ending detected from it.
 function markedBlock.trim(code)
 	local lines = splitLines(code)
 	local first = 1
@@ -74,7 +75,7 @@ function markedBlock.trim(code)
 	while first <= last and lines[first]:match("^[ \t\r]*$") do first = first + 1 end
 	while last >= first and lines[last]:match("^[ \t\r]*$") do last = last - 1 end
 	if first > last then return "" end
-	return table.concat(lines, "\n", first, last)
+	return table.concat(lines, detectEol(code), first, last)
 end
 
 --Locates both markers, checking that each exists exactly once and in the
