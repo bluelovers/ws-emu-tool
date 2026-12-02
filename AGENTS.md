@@ -1,0 +1,18 @@
+# AGENTS
+
+## autorun 目錄結構
+
+| 路徑 | 職責 |
+| :--- | :--- |
+| `autorun/load_ce_extra.lua` | Cheat Engine 啟動時的載入入口 |
+| `autorun/ce-extra/init.lua` | ce-extra 載入器：掃描註冊目錄、載入 `*.lua`，並呼叫檔案回傳的初始化 function（傳入 `SELF_DIR`） |
+| `autorun/ce-extra/lib/` | **不依賴** Cheat Engine 的純邏輯（字串處理等），可在 CE 之外執行與測試 |
+| `autorun/ce-extra/lib-ce/` | **依賴** Cheat Engine API 的共用邏輯（io-ce、menu-ce、LuaScript 等） |
+| `autorun/ce-extra/plugin/` | 插件；載入時可回傳 function，由 `init.lua` 於載入後立即呼叫 |
+| `autorun/ce-extra/custom-type/` | 自訂型別定義 |
+| `autorun/ce-extra/forms/` | 隨附表單檔（`.frm`）；載入時缺失才複製到 CE 的 `autorun\forms`，並輸出安裝資訊 |
+| `autorun/ce-extra/emu/` | 預留的載入目標（`init.lua` 中的 `appendDir` 尚未啟用） |
+
+## 分層原則
+
+新邏輯預設放 `lib/`；只有實際呼叫 Cheat Engine API 時才放入 `lib-ce/`。
