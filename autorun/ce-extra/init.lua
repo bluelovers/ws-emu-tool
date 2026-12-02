@@ -6,6 +6,9 @@
 -- call in buildFileList() (any extra path list can be spliced in as well).
 -- Loaded by load_ce_extra.lua, or execute this file directly via
 -- File -> Execute Script.
+-- Internal api: a loaded file may return a function; loadAll() calls it
+-- right after that file loads, passing SELF_DIR so the api can locate the
+-- ce-extra directory regardless of the working directory.
 local SELF_DIR
 if type(debug) == "table" and type(debug.getinfo) == "function" then
 	local info = debug.getinfo(1, "S")
@@ -35,9 +38,17 @@ local function loadAll()
 	local files = buildFileList()
 	for i = 1, #files do
 		print("[ce-extra] Loading " .. files[i])
-		local ok, err = pcall(dofile, files[i])
+		local ok, result = pcall(dofile, files[i])
 		if not ok then
-			error("[ce-extra] Failed to load " .. files[i] .. ": " .. tostring(err))
+			error("[ce-extra] Failed to load " .. files[i] .. ": " .. tostring(result))
+		end
+		-- Internal api: a function returned by the file runs right after it
+		-- loaded, so the file keeps its position in the load order.
+		if type(result) == "function" then
+			local apiOk, apiErr = pcall(result, SELF_DIR)
+			if not apiOk then
+				error("[ce-extra] Failed to run api of " .. files[i] .. ": " .. tostring(apiErr))
+			end
 		end
 	end
 	return #files

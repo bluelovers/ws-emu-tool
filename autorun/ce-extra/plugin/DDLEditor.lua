@@ -1,6 +1,33 @@
 --Initializer--------------------------------------------------------------------------------------
 
-local DDLForm = createFormFromFile(getCheatEngineDir() .. [[\autorun\forms\DDLEditor.frm]])
+--Internal api of this plugin: init.lua's loader calls it right after this
+--file loads, passing SELF_DIR (the ce-extra directory) so the bundled form
+--file is copied from the right location regardless of the working directory.
+return function(selfDir)
+	--Byte-exact copy (binary mode) so the .frm content is never altered on the way.
+	local function copyFile(srcPath, dstPath)
+		local src, readErr = io.open(srcPath, 'rb')
+		if src == nil then return false, readErr end
+		local content = src:read('*a')
+		src:close()
+		if content == nil then return false, 'Could not read ' .. srcPath end
+		local dst, writeErr = io.open(dstPath, 'wb')
+		if dst == nil then return false, writeErr end
+		local written, err = dst:write(content)
+		dst:close()
+		if written == nil then return false, err end
+		return true
+	end
+
+	local formFile = getCheatEngineDir() .. [[\autorun\forms\DDLEditor.frm]]
+	if not fileExists(formFile) then
+		local copied, err = copyFile(selfDir .. "/forms/DDLEditor.frm", formFile)
+		if not copied then
+			error('DDLEditor: could not copy the form file to ' .. formFile .. ': ' .. tostring(err))
+		end
+	end
+
+	local DDLForm = createFormFromFile(formFile)
 
 dofile("autorun/ce-extra/lib-ce/LuaScript.lua")
 
@@ -788,3 +815,6 @@ DDLEditor.chkOutputLog.onChange =
 		function()
 			DDLEditor.OutputLog = DDLEditor.chkOutputLog.Checked
 		end
+
+--End of the internal api ------------------------------------------------------
+end
