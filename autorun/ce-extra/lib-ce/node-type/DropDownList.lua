@@ -5,8 +5,8 @@ dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/core.lua]])
 NT_TYPES.DropDownList = {
 	container = "DropDownList",
 	fields = {
-		{ xml = "ReadOnly", lua = "DropDownReadOnly", kind = "boolean" },
-		{ xml = "DescriptionOnly", lua = "DropDownDescriptionOnly", kind = "boolean" },
-		{ xml = "DisplayValueAsItem", lua = "DisplayAsDropDownListItem", kind = "boolean" },
+		{ xml = "ReadOnly", lua = "DropDownReadOnly", kind = "boolean", form = "attr" },
+		{ xml = "DescriptionOnly", lua = "DropDownDescriptionOnly", kind = "boolean", form = "attr" },
+		{ xml = "DisplayValueAsItem", lua = "DisplayAsDropDownListItem", kind = "boolean", form = "attr" },
 	},
 }
