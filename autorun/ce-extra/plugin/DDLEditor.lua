@@ -21,10 +21,12 @@ return function(selfDir)
 
 	local formFile = getCheatEngineDir() .. [[\autorun\forms\DDLEditor.frm]]
 	if not fileExists(formFile) then
-		local copied, err = copyFile(selfDir .. "/forms/DDLEditor.frm", formFile)
+		local formSource = selfDir .. "/forms/DDLEditor.frm"
+		local copied, err = copyFile(formSource, formFile)
 		if not copied then
 			error('DDLEditor: could not copy the form file to ' .. formFile .. ': ' .. tostring(err))
 		end
+		print('[ce-extra] DDLEditor: installed ' .. formSource .. ' -> ' .. formFile)
 	end
 
 	local DDLForm = createFormFromFile(formFile)
