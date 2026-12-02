@@ -1974,7 +1974,7 @@ end
 -- BEGIN SNES9X-SHARED ===
 
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/snes9x-shared.lua]])
-dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/char-structure.lua]])
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/SF16274/char-structure.lua]])
 
 snes_build_char_structure()
 snes_update_all_records()
