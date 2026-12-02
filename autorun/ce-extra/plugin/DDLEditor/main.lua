@@ -213,8 +213,10 @@ local function outputMatchLog(description, matchedName, parentDescription)
 end
 
 --Applies a dropdown list and its options to an address list entry.
-local function applyDropDown(alEntry, list, readOnly, descriptionOnly, displayLike)
+--itemName is the DDLEditor list name, recorded on DropDownList.DDLEditorManaged.
+local function applyDropDown(alEntry, list, readOnly, descriptionOnly, displayLike, itemName)
 	alEntry.DropDownList.Text = list
+	alEntry.DropDownList.DDLEditorManaged = itemName
 	alEntry.DropDownReadOnly = readOnly
 	alEntry.DropDownDescriptionOnly = descriptionOnly
 	alEntry.DisplayAsDropDownListItem = displayLike
@@ -494,7 +496,7 @@ local function DDEditor_execute()
 				if string.find(listName[j], ':') == nil then
 					if al[i].Description:match(listName[j]) then
 						outputMatchLog(al[i].Description, listName[j])
-						applyDropDown(al[i], list, a, b, c)
+						applyDropDown(al[i], list, a, b, c, itemName)
 						matched = true
 					end
 				else
@@ -504,7 +506,7 @@ local function DDEditor_execute()
 						local splitParent = listName[j]:match(':(.*)')
 						if al[i].Parent.Description:match(splitParent) and (al[i].Description:match(splitName) or splitName == "*") then
 							outputMatchLog(al[i].Description, splitName, al[i].Parent.Description)
-							applyDropDown(al[i], list, a, b, c)
+							applyDropDown(al[i], list, a, b, c, itemName)
 							matched = true
 						end
 					end
@@ -609,6 +611,7 @@ local function addScripts()
 	local callsContent = ''
 	if DDLEditor.cbDropDownList.Items.Count > 0 and luaScript.Text:find(DDLEditor.NamesPrefix) ~= nil then
 		functionContent = [[
+local MANAGED_PREFIX = ']] .. DDLEditor.Prefix .. [['
 --Reads one option: the named field wins, the legacy positional index is the fallback.
 local function DDLEditor_readOption(options, name, index)
 	local value = options[name]
@@ -621,8 +624,9 @@ end
 --listName holds Lua patterns matched against each entry's description.
 --Written as 'name:parent', it also requires the parent's description to match.
 --listOptions holds the optional display flags.
+--listTag holds the prefixed list name; its prefix is stripped into DropDownList.DDLEditorManaged.
 function addDropDownList(list,...)
-	local listName, listOptions = ...
+	local listName, listOptions, listTag = ...
 	--Without a name list no entry can be selected, so there is nothing to apply.
 	if listName == nil then return end
 	--An absent options table reads as all three flags false.
@@ -636,6 +640,7 @@ function addDropDownList(list,...)
 	local readOnly = DDLEditor_readOption(listOptions, 'DropDownReadOnly', 1)
 	local descriptionOnly = DDLEditor_readOption(listOptions, 'DropDownDescriptionOnly', 2)
 	local displayLike = DDLEditor_readOption(listOptions, 'DisplayAsDropDownListItem', 3)
+	local managedName = listTag and listTag:sub(#MANAGED_PREFIX + 1) or nil
 	for i=0,al.Count-1 do
 		for j = 0, listName.Count-1 do
 			--No Parent String Found
@@ -652,6 +657,7 @@ function addDropDownList(list,...)
 					end
 					--------------------------------------------------------------------------------------
 					al[i].DropDownList.Text = list
+					al[i].DropDownList.DDLEditorManaged = managedName
 					al[i].DropDownReadOnly = readOnly
 					al[i].DropDownDescriptionOnly = descriptionOnly
 					al[i].DisplayAsDropDownListItem = displayLike
@@ -675,6 +681,7 @@ function addDropDownList(list,...)
 						end
 						--------------------------------------------------------------------------------------
 						al[i].DropDownList.Text = list
+						al[i].DropDownList.DDLEditorManaged = managedName
 						al[i].DropDownReadOnly = readOnly
 						al[i].DropDownDescriptionOnly = descriptionOnly
 						al[i].DisplayAsDropDownListItem = displayLike
@@ -691,11 +698,13 @@ end
 			local a = DDLEditor.Prefix .. DDLEditor.cbDropDownList.Items[i]
 			local b = DDLEditor.NamesPrefix .. DDLEditor.cbDropDownList.Items[i]
 			local c = DDLEditor.OptionsPrefix .. DDLEditor.cbDropDownList.Items[i]
+			--The prefixed name rides along as a string literal so rename/prefix gsubs keep it in sync; the function strips the prefix into DDLEditorManaged
+			local tag = "'" .. a .. "'"
 			if luaScript.Text:find(b) ~= nil then
 				if luaScript.Text:find(c) ~= nil then
-					callsContent = callsContent .. 'addDropDownList(' .. a .. ',' .. b .. ',' .. c .. ')\r\n'
+					callsContent = callsContent .. 'addDropDownList(' .. a .. ',' .. b .. ',' .. c .. ',' .. tag .. ')\r\n'
 				else
-					callsContent = callsContent .. 'addDropDownList(' .. a .. ',' .. b .. ')\r\n'
+					callsContent = callsContent .. 'addDropDownList(' .. a .. ',' .. b .. ',nil,' .. tag .. ')\r\n'
 				end
 			end
 		end
