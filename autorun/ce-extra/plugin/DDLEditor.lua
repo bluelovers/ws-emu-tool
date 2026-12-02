@@ -2,27 +2,15 @@
 
 local DDLForm = createFormFromFile(getCheatEngineDir()..[[\autorun\forms\DDLEditor.frm]])
 
-local mf = getMainForm().Menu.Items
-local miExtra
---Find "Extra" item in main menu. Create one if not found.
-for i=0,mf.Count-1 do
-	if mf[i].Name == 'miExtra' then miExtra = mf[i] end
-end
-if miExtra == nil then
-	miExtra = createMenuItem(mf)
-	miExtra.Name = 'miExtra'
-	miExtra.Caption = 'Extra'
-	mf.insert(mf.Count-2,miExtra)
-end
---Add "Dropdown List Editor" item to "Extra" submenu.
-local miDDL = createMenuItem(miExtra)
-miDDL.Caption = 'Dropdown List Editor'
-miDDL.onClick =
-function()
-	DDLEditor.show()
-	DDLEditor.lastSelected = DDLEditor.cbDropDownList.ItemIndex
-end
-miExtra.add(miDDL)
+local menu = dofile("autorun/ce-extra/lib-ce/menu-ce.lua")
+menu.ensureSubMenuOfExtra({
+	name = 'miDDL',
+	caption = 'Dropdown List Editor',
+	onClick = function()
+		DDLEditor.show()
+		DDLEditor.lastSelected = DDLEditor.cbDropDownList.ItemIndex
+	end
+})
 
 --Variables----------------------------------------------------------------------------------------
 
@@ -30,7 +18,7 @@ DDLEditor.OutputLog = false
 DDLEditor.Prefix = 'myDropDownList_'
 DDLEditor.NamesPrefix = 'myDropDownListName_'
 DDLEditor.OptionsPrefix = 'myDropDownListOptions_'
-									
+
 --Library Functions--------------------------------------------------------------------------------
 
 --Local Functions Declaration
@@ -268,7 +256,7 @@ function DDLEditor_save()
 		itemName[2]..'%s*=%s*%[%[.-%]%]%s*',
 		itemName[3]..'%s*=%s*%{.-%}%s*'
 	}
-	
+
 	local replacePattern = {}
 	replacePattern[1] = itemName[1]..' = [['..DDLEditor.mmList.Lines.Text..']]'
 	--Blankout replace pattern if content is empty, effectively, deleting old strings.----
@@ -283,7 +271,7 @@ function DDLEditor_save()
 	then replacePattern[3] = itemName[3]..' = {'..tostring(DDLEditor.chkReadOnly.Checked)..','..tostring(DDLEditor.chkDescriptionOnly.Checked)..','..tostring(DDLEditor.chkDisplayLike.Checked)..'}'
 	else replacePattern[3] = ''	end
 	----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-	
+
 	--Saving Lua script---
 	local luaScript = getLuaScript()
 	for i=3,1,-1 do
@@ -291,7 +279,7 @@ function DDLEditor_save()
 		if string.find(luaScript.assemblescreen.Lines.Text,findPattern[i]) ~= nil then
 			--Double Spacing----------------------------------------------------
 			if replacePattern[i] ~= '' then replacePattern[i] = replacePattern[i]..'\r\n\r\n' end
-			
+
 			luaScript.assemblescreen.Lines.Text = string.gsub(luaScript.assemblescreen.Lines.Text,findPattern[i],replacePattern[i],1)
 		else
 			--Adds new strings to Lua script if no old strings found, only if new string is not empty.
@@ -718,7 +706,7 @@ DDLEditor.onShow = DDLEditor_refresh
 
 ---------------
 
-DDLEditor.cbDropDownList.onChange = 
+DDLEditor.cbDropDownList.onChange =
 function()
 	if not DDLEditor_saveConfirm() then
 		DDLEditor.cbDropDownList.ItemIndex = DDLEditor.lastSelected
@@ -751,7 +739,7 @@ function()
 	if not DDLEditor_saveConfirm() then return end
 	DDLEditor_add()
 end
-DDLEditor.btnDeleteDropDown.onClick = 
+DDLEditor.btnDeleteDropDown.onClick =
 function()
 	if DDLEditor.cbDropDownList.ItemIndex ~= -1 then DDLEditor_delete() end
 end

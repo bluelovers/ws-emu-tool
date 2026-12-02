@@ -1,4 +1,5 @@
-local menu = dofile(SELF_DIR .. "../lib/menu.lua")
+
+local menu = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/menu.lua")
 
 --- Get the main menu items collection
 local function getMainMenu()

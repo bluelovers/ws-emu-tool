@@ -25,6 +25,7 @@ local io = dofile(SELF_DIR .. "/lib-ce/io-ce.lua")
 local function buildFileList()
 	local files = {}
 	io.appendDir(files, SELF_DIR .. "/custom-type")
+	io.appendDir(files, SELF_DIR .. "/plugin")
 	-- appendDir(files, SELF_DIR .. "/emu")   -- future target example
 	-- table.sort(files)
 	return files
