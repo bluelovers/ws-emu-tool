@@ -249,4 +249,4 @@ test-results/.last-run.json
 !__root-core.d.mts
 !__root-core.d.ts
 !__root-core.ts
-file/ce-extra/plugin/DDLEditor.cfg
+DDLEditor.cfg
