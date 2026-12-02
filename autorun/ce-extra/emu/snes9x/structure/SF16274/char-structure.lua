@@ -1,4 +1,5 @@
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/MemoryRecord.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/DropDownList.lua]])
 
 -- 角色記錄間距：分組名「角色 +50」= 每角色 0x50 byte（由既有位址反推驗證）。
@@ -27,8 +28,8 @@ local TEMPLATE_INDEX = "000"
 --   4. 退役以刪除父記錄完成，子層一併移除；受管記錄的 record ID 會改變
 --      （依附舊 ID 的熱鍵／外部引用會失效）。
 --   5. 模板欄位的選項設定隨欄位複製：record Options（如 moManualExpandCollapse）
---      與 DropDownList 節點（項目清單及其選項）；選項寫入在欄位建立完成後補寫，
---      失敗只計入 errors，不中斷該欄位與後續重建。
+--      隨欄位建立一併寫入；DropDownList 節點（項目清單及其選項）在欄位掛入後
+--      補寫，失敗只計入 errors 且欄位保留，不中斷後續重建。
 --   6. 回傳字串含收尾驗證（groups/characters/fields 實際值/預期值）與錯誤計數。
 function snes_build_char_structure(opts)
 	opts = opts or {}
@@ -101,8 +102,9 @@ function snes_build_char_structure(opts)
 		error("opts.count must be a positive integer", 2)
 	end
 
-	-- 模板欄位（保持顯示順序）：描述、型別、顯示旗標、base 相對位址與選項設定
-	-- （Options / DropDownList，缺省不複製）。
+	-- 模板欄位（保持顯示順序）：spec 為 MemoryRecord 節點設定，另取 base 相對
+	-- 位址與 DropDownList 節點；位址不符 base 格式者計入 skipped（不重建），
+	-- 模板無下拉項目時 ddl 為 nil（不寫入）。
 	local base = snes_base_address()
 	local template_fields, skipped = {}, 0
 	local tf = find_records({ parentId = template_id })
@@ -110,16 +112,12 @@ function snes_build_char_structure(opts)
 		error("cannot list template fields: " .. tostring(tf.error), 2)
 	end
 	for _, f in ipairs(tf.records) do
-		local off = rp_offset_of(base, rp_prop(f, "Address"))
+		local spec = nt_read("MemoryRecord", f)
+		local off = rp_offset_of(base, spec.Address)
 		if off == nil then skipped = skipped + 1 end
 		template_fields[#template_fields + 1] = {
-			desc = tostring(rp_prop(f, "Description") or ""),
+			spec = spec,
 			offset = off,
-			vartype = rp_prop(f, "VarType"),
-			hex = rp_prop(f, "ShowAsHex"),
-			signed = rp_prop(f, "ShowAsSigned"),
-			options = rp_prop(f, "Options"),
-			-- DropDownList 節點設定；模板無項目時為 nil（重建時不寫入）。
 			ddl = nt_read("DropDownList", f),
 		}
 	end
@@ -152,17 +150,18 @@ function snes_build_char_structure(opts)
 		end
 	end
 
+	-- 群組／角色節點共用 spec：群組標頭 + 手動展開收合（CT 的 Options 屬性）。
+	local function header_spec(desc)
+		return { Description = desc, GroupHeader = true, Options = "moManualExpandCollapse" }
+	end
+
 	-- [root > 其他角色] 節點：既有則沿用，否則建立（群組標頭）。
 	local others_rec
 	local others = find_records({ re = rp_plain_pattern("其他角色"), parentId = root_id })
 	if others.success and others.total > 0 then
 		others_rec = others.records[1]
 	else
-		others_rec = al:createMemoryRecord()
-		others_rec.Description = "其他角色"
-		others_rec.IsGroupHeader = true
-		others_rec.Options = "[moManualExpandCollapse]"
-		others_rec:appendToEntry(root)
+		others_rec = nt_create("MemoryRecord", header_spec("其他角色"), root)
 	end
 
 	-- 重建：區段群組 → 角色（收割到的名稱）→ 模板欄位（位址 + 編號 × CHAR_STRIDE）。
@@ -186,11 +185,8 @@ function snes_build_char_structure(opts)
 		local g_to = math.min(g * GROUP_SIZE, count)
 		local g_rec
 		try_create(function()
-			g_rec = al:createMemoryRecord()
-			g_rec.Description = string.format("%03d-%03d", g_from, g_to)
-			g_rec.IsGroupHeader = true
-			g_rec.Options = "[moManualExpandCollapse]"
-			g_rec:appendToEntry(others_rec)
+			g_rec = nt_create("MemoryRecord",
+				header_spec(string.format("%03d-%03d", g_from, g_to)), others_rec)
 		end)
 
 		for idx = g_from, g_to do
@@ -198,11 +194,7 @@ function snes_build_char_structure(opts)
 			if g_rec ~= nil then
 				local desc = names[idx] or string.format("%03d", idx)
 				try_create(function()
-					c_rec = al:createMemoryRecord()
-					c_rec.Description = desc
-					c_rec.IsGroupHeader = true
-					c_rec.Options = "[moManualExpandCollapse]"
-					c_rec:appendToEntry(g_rec)
+					c_rec = nt_create("MemoryRecord", header_spec(desc), g_rec)
 				end)
 			end
 
@@ -210,19 +202,19 @@ function snes_build_char_structure(opts)
 				for _, f in ipairs(template_fields) do
 					if f.offset ~= nil then
 						try_create(function()
-							local fr = al:createMemoryRecord()
-							fr.Description = f.desc
-							if f.vartype ~= nil then fr.VarType = f.vartype end
-							if type(f.hex) == "boolean" then fr.ShowAsHex = f.hex end
-							if type(f.signed) == "boolean" then fr.ShowAsSigned = f.signed end
-							fr.Address = snes_offset_address(f.offset + idx * CHAR_STRIDE)
-							fr:appendToEntry(c_rec)
+							-- 欄位 spec：位址改為本角色計算值，Options 掛入後補寫。
+							local fspec = {}
+							for k, v in pairs(f.spec) do fspec[k] = v end
+							fspec.Description = tostring(f.spec.Description or "")
+							fspec.Options = nil
+							fspec.Address = snes_offset_address(f.offset + idx * CHAR_STRIDE)
+							local fr = nt_create("MemoryRecord", fspec, c_rec)
 
 							-- 補寫模板的選項設定（record Options / DropDownList 節點）：
 							-- 欄位已建立，失敗只計錯不回滾，避免半成品欄位脫離群組。
 							local okO, eO = pcall(function()
-								if type(f.options) == "string" and f.options ~= "" and f.options ~= "[]" then
-									fr.Options = f.options
+								if type(f.spec.Options) == "string" and f.spec.Options ~= "" and f.spec.Options ~= "[]" then
+									fr.Options = f.spec.Options
 								end
 								if f.ddl ~= nil then nt_write("DropDownList", fr, f.ddl) end
 							end)
