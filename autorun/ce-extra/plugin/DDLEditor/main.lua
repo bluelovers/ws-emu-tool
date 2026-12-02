@@ -117,11 +117,22 @@ local function querySelectedList(prefix, pattern)
 	return matchList(luaScript, prefix, itemName, pattern), true
 end
 
---Converts an options list string to readOnly/descriptionOnly/displayLike booleans.
+--Converts an options definition to readOnly/descriptionOnly/displayLike booleans.
+--Named fields win; the legacy positional array {false,false,true} stays readable.
 local function parseOptions(options)
-	if options == nil then options = 'false,false,false' end
+	if options == nil then options = '' end
 	local a, b, c = string.match(options, '%s*(%a*)%s*,%s*(%a*)%s*,%s*(%a*)')
-	return toBoolean(a), toBoolean(b), toBoolean(c)
+	local readOnly, descriptionOnly, displayLike = toBoolean(a), toBoolean(b), toBoolean(c)
+	for field, value in options:gmatch('([%a_]+)%s*=%s*(%a+)') do
+		if field == 'DropDownReadOnly' then
+			readOnly = toBoolean(value)
+		elseif field == 'DropDownDescriptionOnly' then
+			descriptionOnly = toBoolean(value)
+		elseif field == 'DisplayAsDropDownListItem' then
+			displayLike = toBoolean(value)
+		end
+	end
+	return readOnly, descriptionOnly, displayLike
 end
 
 --Builds the three variable names and their find patterns for a dropdown list.
@@ -397,8 +408,9 @@ local function DDLEditor_save()
 	then
 		replacePattern[3] = itemName[3] ..
 		' = {' ..
-		tostring(DDLEditor.chkReadOnly.Checked) ..
-		',' .. tostring(DDLEditor.chkDescriptionOnly.Checked) .. ',' .. tostring(DDLEditor.chkDisplayLike.Checked) .. '}'
+		'DropDownReadOnly=' .. tostring(DDLEditor.chkReadOnly.Checked) ..
+		', DropDownDescriptionOnly=' .. tostring(DDLEditor.chkDescriptionOnly.Checked) ..
+		', DisplayAsDropDownListItem=' .. tostring(DDLEditor.chkDisplayLike.Checked) .. '}'
 	else
 		replacePattern[3] = ''
 	end
@@ -595,16 +607,26 @@ local function addScripts()
 	local callsContent = ''
 	if DDLEditor.cbDropDownList.Items.Count > 0 and luaScript.Text:find(DDLEditor.NamesPrefix) ~= nil then
 		functionContent = [[
+--Reads one option: the named field wins, the legacy positional index is the fallback.
+local function DDLEditor_readOption(options, name, index)
+	local value = options[name]
+	if value == nil then value = options[index] end
+	return value == true
+end
+
 function addDropDownList(list,...)
 	local listName, listOptions = ...
 	if listName == nil then return end
-	if listOptions == nil then listOptions = {false,false,false} end
+	if listOptions == nil then listOptions = {} end
 	--Convert listName to Stringlist---
     local tmp = createStringlist()
 	tmp.Text = listName
 	listName = tmp
 	-----------------------------------
 	local al = getAddressList()
+	local readOnly = DDLEditor_readOption(listOptions, 'DropDownReadOnly', 1)
+	local descriptionOnly = DDLEditor_readOption(listOptions, 'DropDownDescriptionOnly', 2)
+	local displayLike = DDLEditor_readOption(listOptions, 'DisplayAsDropDownListItem', 3)
 	for i=0,al.Count-1 do
 		for j = 0, listName.Count-1 do
 			--No Parent String Found
@@ -619,9 +641,9 @@ function addDropDownList(list,...)
 					end
 					--------------------------------------------------------------------------------------
 					al[i].DropDownList.Text = list
-					al[i].DropDownReadOnly = listOptions[1]
-					al[i].DropDownDescriptionOnly = listOptions[2]
-					al[i].DisplayAsDropDownListItem = listOptions[3]
+					al[i].DropDownReadOnly = readOnly
+					al[i].DropDownDescriptionOnly = descriptionOnly
+					al[i].DisplayAsDropDownListItem = displayLike
 				end
 			else
 			--Parent String Found
@@ -640,9 +662,9 @@ function addDropDownList(list,...)
 						end
 						--------------------------------------------------------------------------------------
 						al[i].DropDownList.Text = list
-						al[i].DropDownReadOnly = listOptions[1]
-						al[i].DropDownDescriptionOnly = listOptions[2]
-						al[i].DisplayAsDropDownListItem = listOptions[3]
+						al[i].DropDownReadOnly = readOnly
+						al[i].DropDownDescriptionOnly = descriptionOnly
+						al[i].DisplayAsDropDownListItem = displayLike
 					end
 				end
 			end
@@ -665,7 +687,7 @@ end
 			end
 		end
 	end
-	--Deletes the shared function wherever it is; set() writes it back inside the first block
+	--Deletes the legacy addDropDownList function left outside the block markers; set() writes the current one back inside the first block
 	luaScript.Text = string.gsub(luaScript.Text,
 		'%s*function%s*addDropDownList.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end%s*', '')
 	local newText, err = markedBlock.set(luaScript.Text, SHARED_BLOCK_NAME, functionContent)
