@@ -9,7 +9,7 @@ local markedBlock = {}
 
 --Escapes magic characters of a block name for use in Lua patterns.
 local function escapeName(name)
-	return (name:gsub("(%W)","%%%1"))
+	return (name:gsub("(%W)", "%%%1"))
 end
 
 --Returns the start/end positions of every occurrence of pattern in text.
@@ -19,7 +19,7 @@ local function findAll(text, pattern)
 	while true do
 		local s, e = string.find(text, pattern, init)
 		if s == nil then break end
-		positions[#positions+1] = {s, e}
+		positions[#positions + 1] = { s, e }
 		init = e + 1
 	end
 	return positions
@@ -27,8 +27,8 @@ end
 
 --Detects the line ending used by text.
 local function detectEol(text)
-	if text:find("\r\n",1,true) then return "\r\n" end
-	if text:find("\n",1,true) then return "\n" end
+	if text:find("\r\n", 1, true) then return "\r\n" end
+	if text:find("\n", 1, true) then return "\n" end
 	return "\r\n"
 end
 
@@ -37,25 +37,25 @@ local function splitLines(text)
 	local lines = {}
 	local pos = 1
 	while true do
-		local nl = string.find(text,"\n",pos,true)
+		local nl = string.find(text, "\n", pos, true)
 		if nl == nil then
-			lines[#lines+1] = string.sub(text,pos)
+			lines[#lines + 1] = string.sub(text, pos)
 			return lines
 		end
-		lines[#lines+1] = string.sub(text,pos,nl-1)
+		lines[#lines + 1] = string.sub(text, pos, nl - 1)
 		pos = nl + 1
 	end
 end
 
 --Builds the blank-line padded content between two markers.
-local function padded(eol,content)
-	if content == "" then return eol..eol end
-	return eol..eol..content..eol..eol
+local function padded(eol, content)
+	if content == "" then return eol .. eol end
+	return eol .. eol .. content .. eol .. eol
 end
 
 --Builds the BEGIN and END marker lines of a block name.
 function markedBlock.markers(name)
-	return "-- BEGIN "..name.." ===", "-- END "..name.." ==="
+	return "-- BEGIN " .. name .. " ===", "-- END " .. name .. " ==="
 end
 
 --Removes blank lines at the start and end of the code, keeping the
@@ -68,18 +68,18 @@ function markedBlock.trim(code)
 	while first <= last and lines[first]:match("^[ \t\r]*$") do first = first + 1 end
 	while last >= first and lines[last]:match("^[ \t\r]*$") do last = last - 1 end
 	if first > last then return "" end
-	return table.concat(lines,"\n",first,last)
+	return table.concat(lines, "\n", first, last)
 end
 
 --Checks that both markers exist exactly once and in the correct order.
 --Returns true, or nil plus 'not-found', 'duplicate' or 'unmatched'.
 function markedBlock.verify(text, name)
-	local begins = findAll(text,"%-%- BEGIN "..escapeName(name).." ===")
-	local ends = findAll(text,"%-%- END "..escapeName(name).." ===")
-	if #begins == 0 and #ends == 0 then return nil,"not-found" end
-	if #begins > 1 or #ends > 1 then return nil,"duplicate" end
-	if #begins == 0 or #ends == 0 then return nil,"unmatched" end
-	if ends[1][1] < begins[1][1] then return nil,"unmatched" end
+	local begins = findAll(text, "%-%- BEGIN " .. escapeName(name) .. " ===")
+	local ends = findAll(text, "%-%- END " .. escapeName(name) .. " ===")
+	if #begins == 0 and #ends == 0 then return nil, "not-found" end
+	if #begins > 1 or #ends > 1 then return nil, "duplicate" end
+	if #begins == 0 or #ends == 0 then return nil, "unmatched" end
+	if ends[1][1] < begins[1][1] then return nil, "unmatched" end
 	return true
 end
 
@@ -88,8 +88,8 @@ end
 function markedBlock.find(text, name)
 	local ok, err = markedBlock.verify(text, name)
 	if ok ~= true then return nil, err end
-	local bs, be = string.find(text,"%-%- BEGIN "..escapeName(name).." ===")
-	local es, ee = string.find(text,"%-%- END "..escapeName(name).." ===")
+	local bs, be = string.find(text, "%-%- BEGIN " .. escapeName(name) .. " ===")
+	local es, ee = string.find(text, "%-%- END " .. escapeName(name) .. " ===")
 	return bs, be, es, ee
 end
 
@@ -97,7 +97,7 @@ end
 function markedBlock.get(text, name)
 	local bs, be, es, ee = markedBlock.find(text, name)
 	if bs == nil then return nil, be end
-	return markedBlock.trim(text:sub(be+1,es-1))
+	return markedBlock.trim(text:sub(be + 1, es - 1))
 end
 
 --Trims the code first, then replaces the content between the existing markers.
@@ -107,7 +107,7 @@ function markedBlock.replace(text, name, content)
 	local bs, be, es, ee = markedBlock.find(text, name)
 	if bs == nil then return nil, be end
 	local eol = detectEol(text)
-	return text:sub(1,be)..eol..content..eol..text:sub(es)
+	return text:sub(1, be) .. eol .. content .. eol .. text:sub(es)
 end
 
 --Trims the code first, then replaces the marked block content, appending a new
@@ -119,14 +119,14 @@ function markedBlock.set(text, name, content)
 	local bs, be, es, ee = markedBlock.find(text, name)
 	if bs ~= nil then
 		local eol = detectEol(text)
-		return text:sub(1,be)..padded(eol,content)..text:sub(es)
+		return text:sub(1, be) .. padded(eol, content) .. text:sub(es)
 	end
 	if be ~= "not-found" then return nil, be end
 	if content == "" then return text end
 	local eol = detectEol(text)
 	local beginMarker, endMarker = markedBlock.markers(name)
-	if text ~= "" and text:sub(-1):match("[\r\n]") == nil then text = text..eol end
-	return text..beginMarker..padded(eol,content)..endMarker
+	if text ~= "" and text:sub(-1):match("[\r\n]") == nil then text = text .. eol end
+	return text .. beginMarker .. padded(eol, content) .. endMarker
 end
 
 return markedBlock
