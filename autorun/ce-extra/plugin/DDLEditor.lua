@@ -29,49 +29,9 @@ local OPTIONS_FIND_PATTERN = '%s*=%s*%{.-%}%s*'
 
 --Library Functions--------------------------------------------------------------------------------
 
---Local Functions Declaration
-local getLuaScript
-local addToLuaScript
-local queryName
-local toBoolean
-local toStringList
-local isDuplicate
-local promptName
-local getSelectedItemName
-local matchList
-local querySelectedList
-local parseOptions
-local getFindPatterns
-local queryNewPrefix
-local applyPrefixChange
-local outputMatchLog
-local applyDropDown
-local updateConfig
-local loadConfig
-local saveConfig
-local boldSaveBtn
-local checkPendingSave
-local resetSaveBtn
-local DDLEditor_populateComboBox
-local DDLEditor_refresh
-local DDLEditor_add
-local DDLEditor_save
-local DDLEditor_delete
-local DDLEditor_loadList
-local DDLEditor_loadNames
-local DDLEditor_loadOptions
-local DDEditor_execute
-local DDLEditor_saveConfirm
-local DDLEditor_rename
-local DDLEditor_changePrefix
-local DDLEditor_changeNamesPrefix
-local DDLEditor_changeOptionsPrefix
-local addScripts
-local DDLEditor_close
-
 --Gets the lines of the main Lua script (lib-ce/LuaScript.lua).
 --Warns the user why it is unavailable and returns nil in that case.
-function getLuaScript()
+local function getLuaScript()
 	local lines, err = getLuaScriptLines()
 	if lines == nil then
 		if err == 'is-editing' then
@@ -84,7 +44,7 @@ function getLuaScript()
 end
 
 --Concatenate string to Lua script. Can concatenate to start or end of script.
-function addToLuaScript(string,addToTop,spacingCount)
+local function addToLuaScript(string,addToTop,spacingCount)
 	local luaScript = getLuaScript()
 	if luaScript == nil then return end
 	--Sets spacing
@@ -101,8 +61,18 @@ function addToLuaScript(string,addToTop,spacingCount)
 	end
 end
 
+--Finds string in stringList and returns whether there is a duplicate.
+local function isDuplicate(string,stringList)
+	for i=0,stringList.Count-1 do
+		if string.find(stringList[i],string) ~= nil then
+			return true
+		end
+	end
+	return false
+end
+
 --Prompts until a non-empty name is entered (or the dialog is canceled) and replaces spaces with underscores.
-function promptName(title,prompt)
+local function promptName(title,prompt)
 	local name = ''
 	while name == '' do
 		name = inputQuery(title,prompt,'')
@@ -113,7 +83,7 @@ function promptName(title,prompt)
 end
 
 --Input Query for name
-function queryName(mode)
+local function queryName(mode)
 	local title = 'Add Dropdown List'
 	if mode ~= nil then title = 'Rename Dropdown List' end
 	local itemName = promptName(title,'Give the list a name:')
@@ -128,7 +98,7 @@ function queryName(mode)
 	return itemName
 end
 --Converts 'true/false' string to boolean.
-function toBoolean(string)
+local function toBoolean(string)
 	if string == 'true' then
 		return true
 	end
@@ -136,36 +106,26 @@ function toBoolean(string)
 end
 
 --Convert string to stringlist.
-function toStringList(string)
+local function toStringList(string)
          local stringList = createStringlist()
          stringList.Text = string
          return stringList
 end
 
---Finds string in stringList and returns whether there is a duplicate.
-function isDuplicate(string,stringList)
-	for i=0,stringList.Count-1 do
-		if string.find(stringList[i],string) ~= nil then
-			return true
-		end
-	end
-	return false
-end
-
 --Gets the name of the selected dropdown list, or nil when nothing is selected.
-function getSelectedItemName()
+local function getSelectedItemName()
 	if DDLEditor.cbDropDownList.ItemIndex == -1 then return nil end
 	return DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex]
 end
 
 --Matches one dropdown list value in the main Lua script text.
-function matchList(luaScript,prefix,itemName,pattern)
+local function matchList(luaScript,prefix,itemName,pattern)
 	return string.match(luaScript.Text,prefix..itemName..pattern)
 end
 
 --Queries the main Lua script for the selected dropdown list.
 --Returns the matched value and whether a selection was read from the script.
-function querySelectedList(prefix,pattern)
+local function querySelectedList(prefix,pattern)
 	local itemName = getSelectedItemName()
 	if itemName == nil then return nil,false end
 	local luaScript = getLuaScript()
@@ -174,14 +134,14 @@ function querySelectedList(prefix,pattern)
 end
 
 --Converts an options list string to readOnly/descriptionOnly/displayLike booleans.
-function parseOptions(options)
+local function parseOptions(options)
 	if options == nil then options = 'false,false,false' end
 	local a,b,c = string.match(options,'%s*(%a*)%s*,%s*(%a*)%s*,%s*(%a*)')
 	return toBoolean(a),toBoolean(b),toBoolean(c)
 end
 
 --Builds the three variable names and their find patterns for a dropdown list.
-function getFindPatterns(subName)
+local function getFindPatterns(subName)
 	local itemName = {
 		DDLEditor.Prefix..subName,
 		DDLEditor.NamesPrefix..subName,
@@ -195,7 +155,7 @@ function getFindPatterns(subName)
 end
 
 --Prompts for a new prefix, rejecting blank input and collisions with the other prefixes.
-function queryNewPrefix(title,currentPrefix,excludePrefix1,excludePrefix2)
+local function queryNewPrefix(title,currentPrefix,excludePrefix1,excludePrefix2)
 	local newPrefix
 	local promptFlag = 0
 	while true do
@@ -232,7 +192,7 @@ function queryNewPrefix(title,currentPrefix,excludePrefix1,excludePrefix2)
 end
 
 --Applies a new prefix to the main Lua script and the editor state.
-function applyPrefixChange(title,prefixField,excludePrefix1,excludePrefix2)
+local function applyPrefixChange(title,prefixField,excludePrefix1,excludePrefix2)
 	local currentPrefix = DDLEditor[prefixField]
 	local newPrefix = queryNewPrefix(title,currentPrefix,excludePrefix1,excludePrefix2)
 	if newPrefix == nil then return end
@@ -243,7 +203,7 @@ function applyPrefixChange(title,prefixField,excludePrefix1,excludePrefix2)
 end
 
 --Outputs a match to the Lua output window when output logging is enabled.
-function outputMatchLog(description,matchedName,parentDescription)
+local function outputMatchLog(description,matchedName,parentDescription)
 	if DDLEditor.OutputLog ~= true then return end
 	print(string.format("%-15s %s","Match Found @","\""..description.."\""))
 	if parentDescription == nil then
@@ -255,7 +215,7 @@ function outputMatchLog(description,matchedName,parentDescription)
 end
 
 --Applies a dropdown list and its options to an address list entry.
-function applyDropDown(alEntry,list,readOnly,descriptionOnly,displayLike)
+local function applyDropDown(alEntry,list,readOnly,descriptionOnly,displayLike)
 	alEntry.DropDownList.Text = list
 	alEntry.DropDownReadOnly = readOnly
 	alEntry.DropDownDescriptionOnly = descriptionOnly
@@ -263,7 +223,7 @@ function applyDropDown(alEntry,list,readOnly,descriptionOnly,displayLike)
 end
 
 --Update config strings
-function updateConfig()
+local function updateConfig()
 	DDLEditor.configFile.Text = [[]] --Reset strings to build config file anew, removes any redundant lines
 	DDLEditor.configFile.add("DDLEditor.OutputLog = "..tostring(DDLEditor.OutputLog))
 	DDLEditor.configFile.add("DDLEditor.Prefix = "..DDLEditor.Prefix:sub(0,string.len(DDLEditor.Prefix)-1))
@@ -272,7 +232,7 @@ function updateConfig()
 end
 
 --Load config file
-function loadConfig()
+local function loadConfig()
 	local loadResult = DDLEditor.configFile.loadFromFile(getCheatEngineDir()..[[\autorun\DDLEditor.cfg]])
 	if loadResult then
 		local readOutputLog = DDLEditor.configFile.Text:match("DDLEditor%.OutputLog%s*=%s*(%a*)")
@@ -291,32 +251,32 @@ function loadConfig()
 end
 
 --Save config strings to file
-function saveConfig()
+local function saveConfig()
 	updateConfig()
 	return DDLEditor.configFile.saveToFile(getCheatEngineDir()..[[\autorun\DDLEditor.cfg]])
 end
 
 --Bold save button
-function boldSaveBtn()
+local function boldSaveBtn()
 	DDLEditor.btnSaveDropDown.Font.Style = '[fsBold]'
 	DDLEditor.btnSaveDropDown.Font.Size = 10
 end
 
 --Check if save button is bold
-function checkPendingSave()
+local function checkPendingSave()
 	if DDLEditor.btnSaveDropDown.Font.Style:find("fsBold") ~= nil then return true end
 	return false
 end
 
 --Reset save button
-function resetSaveBtn()
+local function resetSaveBtn()
 	DDLEditor.btnSaveDropDown.Font.Style = ''
 	DDLEditor.btnSaveDropDown.Font.Size = 0
 end
 
 --Button Functions---------------------------------------------------------------------------------
 
-function DDLEditor_populateComboBox()
+local function DDLEditor_populateComboBox()
 	local luaScript = getLuaScript()
 	local n = 0
 	if luaScript ~= nil then
@@ -330,7 +290,28 @@ function DDLEditor_populateComboBox()
 	end
 end
 
-function DDLEditor_refresh()
+local function DDLEditor_loadList()
+	local tmp, selected = querySelectedList(DDLEditor.Prefix,LIST_VALUE_PATTERN)
+	if not selected then return end
+	DDLEditor.mmList.Lines.Text = tmp
+end
+
+local function DDLEditor_loadNames()
+	local tmp, selected = querySelectedList(DDLEditor.NamesPrefix,LIST_VALUE_PATTERN)
+	if not selected then return end
+	DDLEditor.mmMatch.Lines.Text = tmp
+end
+
+local function DDLEditor_loadOptions()
+	local tmp, selected = querySelectedList(DDLEditor.OptionsPrefix,OPTIONS_VALUE_PATTERN)
+	if not selected then return end
+	local a,b,c = parseOptions(tmp)
+	DDLEditor.chkReadOnly.Checked = a
+	DDLEditor.chkDescriptionOnly.Checked = b
+	DDLEditor.chkDisplayLike.Checked = c
+end
+
+local function DDLEditor_refresh()
 	--Clears all entries and checkboxes
 	DDLEditor.cbDropDownList.Items.clear()
 	DDLEditor.mmList.Lines.clear()
@@ -357,7 +338,7 @@ function DDLEditor_refresh()
 	DDLEditor.lastSelected = DDLEditor.cbDropDownList.ItemIndex
 end
 
-function DDLEditor_add()
+local function DDLEditor_add()
 	local itemName = queryName()
 	if itemName ~= nil then
 		--Add empty Dropdown list to Lua script
@@ -366,7 +347,7 @@ function DDLEditor_add()
 	end
 end
 
-function DDLEditor_save()
+local function DDLEditor_save()
 	local subName
 	--Queries for name to save new list under, when there were no items(lists) in combobox previously.
 	if DDLEditor.cbDropDownList.ItemIndex == -1 then
@@ -420,7 +401,7 @@ function DDLEditor_save()
 	return true
 end
 
-function DDLEditor_delete()
+local function DDLEditor_delete()
 	local confirm = messageDialog('Are you sure?',mtConfirmation,mbYes,mbNo)
 	if confirm == mrYes then
 		local subName = getSelectedItemName()
@@ -442,28 +423,7 @@ function DDLEditor_delete()
 	end
 end
 
-function DDLEditor_loadList()
-	local tmp, selected = querySelectedList(DDLEditor.Prefix,LIST_VALUE_PATTERN)
-	if not selected then return end
-	DDLEditor.mmList.Lines.Text = tmp
-end
-
-function DDLEditor_loadNames()
-	local tmp, selected = querySelectedList(DDLEditor.NamesPrefix,LIST_VALUE_PATTERN)
-	if not selected then return end
-	DDLEditor.mmMatch.Lines.Text = tmp
-end
-
-function DDLEditor_loadOptions()
-	local tmp, selected = querySelectedList(DDLEditor.OptionsPrefix,OPTIONS_VALUE_PATTERN)
-	if not selected then return end
-	local a,b,c = parseOptions(tmp)
-	DDLEditor.chkReadOnly.Checked = a
-	DDLEditor.chkDescriptionOnly.Checked = b
-	DDLEditor.chkDisplayLike.Checked = c
-end
-
-function DDEditor_execute()
+local function DDEditor_execute()
 	for v=0,DDLEditor.cbDropDownList.Items.Count-1 do
 		local luaScript = getLuaScript()
 		if luaScript == nil then return end
@@ -503,7 +463,7 @@ function DDEditor_execute()
 	end
 end
 
-function DDLEditor_saveConfirm()
+local function DDLEditor_saveConfirm()
 	local subName
 	if DDLEditor.cbDropDownList.ItemIndex == -1 then
 	--Sets name for new dropdown list.
@@ -538,7 +498,7 @@ function DDLEditor_saveConfirm()
 	return true
 end
 
-function DDLEditor_rename()
+local function DDLEditor_rename()
 	local newName
 	if DDLEditor.cbDropDownList.ItemIndex ~= -1 then
 		newName = queryName(1)
@@ -553,19 +513,19 @@ function DDLEditor_rename()
 	end
 end
 
-function DDLEditor_changePrefix()
+local function DDLEditor_changePrefix()
 	applyPrefixChange("Change dropdown list prefix",'Prefix',DDLEditor.NamesPrefix,DDLEditor.OptionsPrefix)
 end
 
-function DDLEditor_changeNamesPrefix()
+local function DDLEditor_changeNamesPrefix()
 	applyPrefixChange("Change names prefix",'NamesPrefix',DDLEditor.Prefix,DDLEditor.OptionsPrefix)
 end
 
-function DDLEditor_changeOptionsPrefix()
+local function DDLEditor_changeOptionsPrefix()
 	applyPrefixChange("Change options prefix",'OptionsPrefix',DDLEditor.Prefix,DDLEditor.NamesPrefix)
 end
 
-function addScripts()
+local function addScripts()
 	local luaScript = getLuaScript()
 	if luaScript == nil then return end
 	--Deletes any addDropDownList calls
@@ -727,7 +687,7 @@ function()
 	if not DDLEditor_saveConfirm() then return end
 	DDEditor_execute()
 end
-function DDLEditor_close()
+local function DDLEditor_close()
 	if not DDLEditor_saveConfirm() then return end
 	addScripts()
 	saveConfig()
