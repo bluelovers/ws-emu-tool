@@ -1,6 +1,6 @@
 
 -- 以下 API 由 snes9x 相關表格共用：基準位址取自 address list 中
--- base record 的 &lt;Address&gt;，據此把任意模組位址改寫成 "&lt;base&gt;+/-0xDELTA"。
+-- base record 的 <Address>，據此把任意模組位址改寫成 "<base>+/-0xDELTA"。
 -- 該 record 或 its Address 欄位不存在時一律拋錯，避免靜默產生錯誤位址。
 
 -- Description pattern identifying the base record (ID 28) in the address list
@@ -21,7 +21,7 @@ local function parse_module_offset(expr)
 	return nil, nil
 end
 
--- Return the base record's &lt;Address&gt; expression (e.g. "snes9x-x64.exe"+412C04).
+-- Return the base record's <Address> expression (e.g. "snes9x-x64.exe"+412C04).
 -- pattern overrides the description pattern (only for detection tests).
 -- Raises an error when no matching record / non-empty Address exists.
 function snes_base_address(pattern)
@@ -36,8 +36,8 @@ function snes_base_address(pattern)
 	error("SNES base record not found in address list: " .. tostring(pat), 2)
 end
 
--- Rewrite an offset into "&lt;base&gt;+0xXXX"; the base comes from the record's
--- &lt;Address&gt; field. Accepts a number or a hex/decimal string as offset.
+-- Rewrite an offset into "<base>+0xXXX"; the base comes from the record's
+-- <Address> field. Accepts a number or a hex/decimal string as offset.
 function snes_offset_address(offset, pattern)
 	local base = snes_base_address(pattern)
 	local n = tonumber(offset)
@@ -48,7 +48,7 @@ function snes_offset_address(offset, pattern)
 end
 
 -- Rewrite an absolute address expression (e.g. "snes9x-x64.exe"+BF47C6) into
--- "&lt;base&gt;+/-0xDELTA", rebased onto the record's &lt;Address&gt; field.
+-- "<base>+/-0xDELTA", rebased onto the record's <Address> field.
 -- Errors when the base record is missing, the address is unparseable, or the
 -- module differs from the base record's module.
 function snes_rewrite_address(addr, pattern)
@@ -65,8 +65,8 @@ function snes_rewrite_address(addr, pattern)
 		error(string.format("module mismatch: %s vs base %s", tostring(amod), tostring(bmod)), 2)
 	end
 	local delta = aoff - boff
-	local sign = delta &lt; 0 and "-" or "+"
-	return string.format("%s%s0x%X", base, sign, delta &lt; 0 and -delta or delta)
+	local sign = delta < 0 and "-" or "+"
+	return string.format("%s%s0x%X", base, sign, delta < 0 and -delta or delta)
 end
 
 -- Locate a record by numeric ID or exact Description; errors when absent.
@@ -89,7 +89,7 @@ local function is_base_relative(base, expr)
 		and expr:sub(#base + 1, #base + 1) == "+"
 end
 
--- Rewrite one record's &lt;Address&gt; onto the base record. target is a record ID
+-- Rewrite one record's <Address> onto the base record. target is a record ID
 -- (number) or an exact Description (string). The base record itself is
 -- excluded; missing record / address stays an error.
 function snes_update_record_address(target, addr)
@@ -101,10 +101,10 @@ function snes_update_record_address(target, addr)
 	return rec.Address
 end
 
--- Rewrite every record's &lt;Address&gt; onto the base record. Skipped: records
+-- Rewrite every record's <Address> onto the base record. Skipped: records
 -- matching SNES_BASE_DESC_PATTERN, records without a module+offset address,
 -- addresses already based, and module-mismatched addresses.
--- Returns "updated=&lt;n&gt; skipped=&lt;m&gt;".
+-- Returns "updated=<n> skipped=<m>".
 function snes_update_all_records()
 	local base = snes_base_address()
 	local list = getAddressList()
