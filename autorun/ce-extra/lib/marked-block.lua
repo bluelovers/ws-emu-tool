@@ -1,9 +1,9 @@
---- Marked block helpers: locate, verify and replace the content between
+--- Marked block helpers: locate, verify, trim and replace the content between
 --- `-- BEGIN <name> ===` and `-- END <name> ===` comment markers.
 ---
 --- ```lua
 --- local markedBlock = dofile("autorun/ce-extra/lib/marked-block.lua")
---- local text, err = markedBlock.set(text, 'SNES9X-SHARED', content)
+--- local text, err = markedBlock.set(text, 'SNES9X-SHARED', code)
 --- ```
 local markedBlock = {}
 
@@ -32,9 +32,43 @@ local function detectEol(text)
 	return "\r\n"
 end
 
+--Splits text into lines without their line endings.
+local function splitLines(text)
+	local lines = {}
+	local pos = 1
+	while true do
+		local nl = string.find(text,"\n",pos,true)
+		if nl == nil then
+			lines[#lines+1] = string.sub(text,pos)
+			return lines
+		end
+		lines[#lines+1] = string.sub(text,pos,nl-1)
+		pos = nl + 1
+	end
+end
+
+--Builds the blank-line padded content between two markers.
+local function padded(eol,content)
+	if content == "" then return eol..eol end
+	return eol..eol..content..eol..eol
+end
+
 --Builds the BEGIN and END marker lines of a block name.
 function markedBlock.markers(name)
 	return "-- BEGIN "..name.." ===", "-- END "..name.." ==="
+end
+
+--Removes blank lines at the start and end of the code, keeping the
+--indentation of the first and last real code lines.
+--Returns the trimmed code.
+function markedBlock.trim(code)
+	local lines = splitLines(code)
+	local first = 1
+	local last = #lines
+	while first <= last and lines[first]:match("^[ \t\r]*$") do first = first + 1 end
+	while last >= first and lines[last]:match("^[ \t\r]*$") do last = last - 1 end
+	if first > last then return "" end
+	return table.concat(lines,"\n",first,last)
 end
 
 --Checks that both markers exist exactly once and in the correct order.
@@ -59,30 +93,33 @@ function markedBlock.find(text, name)
 	return bs, be, es, ee
 end
 
---Replaces the content between the existing markers.
+--Trims the code first, then replaces the content between the existing markers.
 --Returns the new text or nil plus an error reason.
 function markedBlock.replace(text, name, content)
+	content = markedBlock.trim(content)
 	local bs, be, es, ee = markedBlock.find(text, name)
 	if bs == nil then return nil, be end
 	local eol = detectEol(text)
 	return text:sub(1,be)..eol..content..eol..text:sub(es)
 end
 
---Replaces the marked block content, appending a new block when it does not exist.
---An empty content on a missing block leaves the text unchanged.
+--Trims the code first, then replaces the marked block content, appending a new
+--block when it does not exist. The code is always padded with blank lines
+--inside the markers. An empty content on a missing block leaves the text unchanged.
 --Returns the new text or nil plus an error reason.
 function markedBlock.set(text, name, content)
+	content = markedBlock.trim(content)
 	local bs, be, es, ee = markedBlock.find(text, name)
 	if bs ~= nil then
 		local eol = detectEol(text)
-		return text:sub(1,be)..eol..content..eol..text:sub(es)
+		return text:sub(1,be)..padded(eol,content)..text:sub(es)
 	end
 	if be ~= "not-found" then return nil, be end
 	if content == "" then return text end
 	local eol = detectEol(text)
 	local beginMarker, endMarker = markedBlock.markers(name)
 	if text ~= "" and text:sub(-1):match("[\r\n]") == nil then text = text..eol end
-	return text..beginMarker..eol..content..eol..endMarker
+	return text..beginMarker..padded(eol,content)..endMarker
 end
 
 return markedBlock

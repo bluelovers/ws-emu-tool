@@ -29,8 +29,10 @@ local OPTIONS_VALUE_PATTERN = '%s*=%s*%{(.-)%}'
 local LIST_FIND_PATTERN = '%s*=%s*%[%[.-%]%]%s*'
 local OPTIONS_FIND_PATTERN = '%s*=%s*%{.-%}%s*'
 
---Name of the shared block markers written into the main Lua script by addScripts()
+--Names of the shared block markers written into the main Lua script by addScripts()
+--The first block holds the addDropDownList function, the second block its calls
 local SHARED_BLOCK_NAME = 'DDLEditor-SHARED'
+local SHARED_CALLS_BLOCK_NAME = 'DDLEditor-SHARED-CALLS'
 
 --Library Functions--------------------------------------------------------------------------------
 
@@ -534,17 +536,21 @@ local function addScripts()
 	local luaScript = getLuaScript()
 	if luaScript == nil then return end
 	--Refuses to touch the script when the shared block markers are corrupted
-	local verified, markerErr = markedBlock.verify(luaScript.Text, SHARED_BLOCK_NAME)
-	if verified == nil and markerErr ~= 'not-found' then
-		messageDialog('Shared block '..SHARED_BLOCK_NAME..' markers are invalid: '..markerErr, mtError, mbOK)
-		return
+	local blockNames = {SHARED_BLOCK_NAME,SHARED_CALLS_BLOCK_NAME}
+	for i=1,#blockNames do
+		local verified, markerErr = markedBlock.verify(luaScript.Text, blockNames[i])
+		if verified == nil and markerErr ~= 'not-found' then
+			messageDialog('Shared block '..blockNames[i]..' markers are invalid: '..markerErr, mtError, mbOK)
+			return
+		end
 	end
 	--Deletes any legacy addDropDownList calls written before marker blocks existed
 	luaScript.Text = string.gsub(luaScript.Text,'addDropDownList%([^l][^i][^s][^t].[^%.][^%.][^%.]%S*%s*','')
-	--Builds the shared block content from the current dropdown lists
-	local content = ''
+	--Builds the shared function block and the call block from the current dropdown lists
+	local functionContent = ''
+	local callsContent = ''
 	if DDLEditor.cbDropDownList.Items.Count > 0 and luaScript.Text:find(DDLEditor.NamesPrefix) ~= nil then
-		local tmp = [[
+		functionContent = [[
 function addDropDownList(list,...)
 	local listName, listOptions = ...
 	if listName == nil then return end
@@ -601,7 +607,6 @@ function addDropDownList(list,...)
 end
 
 ]]
-		content = tmp
 		--Adds standalone addDropDownList commands
 		for i=0,DDLEditor.cbDropDownList.Items.Count-1 do
 			local a = DDLEditor.Prefix..DDLEditor.cbDropDownList.Items[i]
@@ -609,18 +614,24 @@ end
 			local c = DDLEditor.OptionsPrefix..DDLEditor.cbDropDownList.Items[i]
 			if luaScript.Text:find(b) ~= nil then
 				if luaScript.Text:find(c) ~= nil then
-					content = content..'addDropDownList('..a..','..b..','..c..')\r\n'
+					callsContent = callsContent..'addDropDownList('..a..','..b..','..c..')\r\n'
 				else
-					content = content..'addDropDownList('..a..','..b..')\r\n'
+					callsContent = callsContent..'addDropDownList('..a..','..b..')\r\n'
 				end
 			end
 		end
 	end
-	--Deletes the shared function wherever it is; set() writes it back inside the markers
+	--Deletes the shared function wherever it is; set() writes it back inside the first block
 	luaScript.Text = string.gsub(luaScript.Text,'%s*function%s*addDropDownList.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end%s*','')
-	local newText, err = markedBlock.set(luaScript.Text, SHARED_BLOCK_NAME, content)
+	local newText, err = markedBlock.set(luaScript.Text, SHARED_BLOCK_NAME, functionContent)
 	if newText == nil then
 		messageDialog('Shared block '..SHARED_BLOCK_NAME..' could not be updated: '..err, mtError, mbOK)
+		return
+	end
+	--Writes the calls into the second block, appended after the first block when it is new
+	newText, err = markedBlock.set(newText, SHARED_CALLS_BLOCK_NAME, callsContent)
+	if newText == nil then
+		messageDialog('Shared block '..SHARED_CALLS_BLOCK_NAME..' could not be updated: '..err, mtError, mbOK)
 		return
 	end
 	luaScript.Text = newText
