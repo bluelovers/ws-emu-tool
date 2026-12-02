@@ -2,6 +2,8 @@
 
 local DDLForm = createFormFromFile(getCheatEngineDir()..[[\autorun\forms\DDLEditor.frm]])
 
+dofile("autorun/ce-extra/lib-ce/LuaScript.lua")
+
 local menu = dofile("autorun/ce-extra/lib-ce/menu-ce.lua")
 menu.ensureSubMenuOfExtra({
 	name = 'miDDL',
@@ -51,19 +53,24 @@ local DDLEditor_changeOptionsPrefix
 local addScripts
 local DDLEditor_close
 
---Gets Lua script Form
+--Gets the lines of the main Lua script (lib-ce/LuaScript.lua).
+--Warns the user why it is unavailable and returns nil in that case.
 function getLuaScript()
-	for i=0,getFormCount()-1 do
-		local form = getForm(i)
-		if form.Name == 'frmAutoInject' then
-			return form
+	local lines, err = getLuaScriptLines()
+	if lines == nil then
+		if err == 'is-editing' then
+			messageDialog('Main Lua script is being edited.'..'\r\n'..'Finish the current edit first, then retry.', mtError, mbOK)
+		else
+			messageDialog('Main Lua script not found.'..'\r\n'..'No Lua script window is open.'..'\r\n'..'Open the main Lua script first, then retry.', mtError, mbOK)
 		end
 	end
+	return lines
 end
 
 --Concatenate string to Lua script. Can concatenate to start or end of script.
 function addToLuaScript(string,addToTop,spacingCount)
 	local luaScript = getLuaScript()
+	if luaScript == nil then return end
 	--Sets spacing
 	local spacing = ''
 	if spacingCount == nil then spacingCount = 1 end
@@ -72,9 +79,9 @@ function addToLuaScript(string,addToTop,spacingCount)
 	for i=2,spacingCount do	spacing = spacing..'\r\n' end
 	--Concatenate
 	if addToTop == false then
-		luaScript.assemblescreen.Lines.Text = luaScript.assemblescreen.Lines.Text..spacing..string
+		luaScript.Text = luaScript.Text..spacing..string
 	else
-		luaScript.assemblescreen.Lines.Text = string..spacing..luaScript.assemblescreen.Lines.Text
+		luaScript.Text = string..spacing..luaScript.Text
 	end
 end
 
@@ -91,9 +98,10 @@ function queryName(mode)
 	if itemName == nil then return end
 	--Replace spaces with underscores
 	itemName = itemName:gsub("%s","_")
-	--Duplicate Name Check
+	--Duplicate Name Check (requires an open Lua script window)
 	local luaScript = getLuaScript()
-	while isDuplicate(DDLEditor.Prefix..itemName..'%s*=',luaScript.assemblescreen.Lines) do
+	if luaScript == nil then return end
+	while isDuplicate(DDLEditor.Prefix..itemName..'%s*=',luaScript) do
 		itemName = ''
 		while itemName == '' do
 			if mode == nil then
@@ -191,10 +199,10 @@ function DDLEditor_populateComboBox()
 	local luaScript = getLuaScript()
 	local n = 0
 	if luaScript ~= nil then
-		for i=0,luaScript.assemblescreen.Lines.Count-1 do
+		for i=0,luaScript.Count-1 do
 			--Searches Lua script for droplist prefix and adds name to combobox
-			if string.find(luaScript.assemblescreen.Lines[i],DDLEditor.Prefix..'.*%s*%=%s*%[%[') ~= nil then
-				DDLEditor.cbDropDownList.Items[n] = string.match(luaScript.assemblescreen.Lines[i],DDLEditor.Prefix..'(.-)%s*%=%s*%[%[')
+			if string.find(luaScript[i],DDLEditor.Prefix..'.*%s*%=%s*%[%[') ~= nil then
+				DDLEditor.cbDropDownList.Items[n] = string.match(luaScript[i],DDLEditor.Prefix..'(.-)%s*%=%s*%[%[')
 				n = n+1
 			end
 		end
@@ -209,6 +217,12 @@ function DDLEditor_refresh()
 	DDLEditor.chkReadOnly.Checked = false
 	DDLEditor.chkDescriptionOnly.Checked = false
 	DDLEditor.chkDisplayLike.Checked = false
+	--Unavailable main Lua script: getLuaScript already warned once, keep the empty state
+	if getLuaScript() == nil then
+		resetSaveBtn()
+		DDLEditor.lastSelected = DDLEditor.cbDropDownList.ItemIndex
+		return
+	end
 	--Searches for any dropdown lists again
 	DDLEditor_populateComboBox()
 	--Reset combo box's selected index to the first entry if available
@@ -274,13 +288,14 @@ function DDLEditor_save()
 
 	--Saving Lua script---
 	local luaScript = getLuaScript()
+	if luaScript == nil then return false end
 	for i=3,1,-1 do
 		--Find old string in Lua script and replace with new string if found.
-		if string.find(luaScript.assemblescreen.Lines.Text,findPattern[i]) ~= nil then
+		if string.find(luaScript.Text,findPattern[i]) ~= nil then
 			--Double Spacing----------------------------------------------------
 			if replacePattern[i] ~= '' then replacePattern[i] = replacePattern[i]..'\r\n\r\n' end
 
-			luaScript.assemblescreen.Lines.Text = string.gsub(luaScript.assemblescreen.Lines.Text,findPattern[i],replacePattern[i],1)
+			luaScript.Text = string.gsub(luaScript.Text,findPattern[i],replacePattern[i],1)
 		else
 			--Adds new strings to Lua script if no old strings found, only if new string is not empty.
 			if not (i ~= 1 and replacePattern[i] == '') then
@@ -314,8 +329,9 @@ function DDLEditor_delete()
 			}
 			------------------------------------------------------------------------------------------------------
 			local luaScript = getLuaScript()
+			if luaScript == nil then return end
 			for i=1,3 do
-				luaScript.assemblescreen.Lines.Text = string.gsub(luaScript.assemblescreen.Lines.Text,findPattern[i],'',1)
+				luaScript.Text = string.gsub(luaScript.Text,findPattern[i],'',1)
 			end
 			DDLEditor_refresh()
 		end
@@ -326,7 +342,8 @@ function DDLEditor_loadList()
 	if DDLEditor.cbDropDownList.ItemIndex ~= -1 then
 		local itemName = DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex]
 		local luaScript = getLuaScript()
-		local tmp = string.match(luaScript.assemblescreen.Lines.Text,DDLEditor.Prefix..itemName..'%s*=%s*%[%[(.-)%]%]')
+		if luaScript == nil then return end
+		local tmp = string.match(luaScript.Text,DDLEditor.Prefix..itemName..'%s*=%s*%[%[(.-)%]%]')
 		DDLEditor.mmList.Lines.Text = tmp
 	end
 end
@@ -335,7 +352,8 @@ function DDLEditor_loadNames()
 	if DDLEditor.cbDropDownList.ItemIndex ~= -1 then
 		local itemName = DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex]
 		local luaScript = getLuaScript()
-		local tmp = string.match(luaScript.assemblescreen.Lines.Text,DDLEditor.NamesPrefix..itemName..'%s*=%s*%[%[(.-)%]%]')
+		if luaScript == nil then return end
+		local tmp = string.match(luaScript.Text,DDLEditor.NamesPrefix..itemName..'%s*=%s*%[%[(.-)%]%]')
 		DDLEditor.mmMatch.Lines.Text = tmp
 	end
 end
@@ -344,7 +362,8 @@ function DDLEditor_loadOptions()
 	if DDLEditor.cbDropDownList.ItemIndex ~= -1 then
 		local itemName = DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex]
 		local luaScript = getLuaScript()
-		local tmp = string.match(luaScript.assemblescreen.Lines.Text,DDLEditor.OptionsPrefix..itemName..'%s*=%s*%{(.-)%}')
+		if luaScript == nil then return end
+		local tmp = string.match(luaScript.Text,DDLEditor.OptionsPrefix..itemName..'%s*=%s*%{(.-)%}')
 		--Checks if options list exists, else creates an empty one--------
 		if tmp == nil then tmp = 'false,false,false' end
 		local a,b,c = string.match(tmp,'%s*(%a*)%s*,%s*(%a*)%s*,%s*(%a*)')
@@ -358,11 +377,12 @@ end
 function DDEditor_execute()
 	for v=0,DDLEditor.cbDropDownList.Items.Count-1 do
 		local luaScript = getLuaScript()
+		if luaScript == nil then return end
 		local itemName = DDLEditor.cbDropDownList.Items[v]
 		--Get dropdown list, name list and options list
-		local list = string.match(luaScript.assemblescreen.Lines.Text,DDLEditor.Prefix..itemName..'%s*=%s*%[%[(.-)%]%]')
-		local listName = string.match(luaScript.assemblescreen.Lines.Text,DDLEditor.NamesPrefix..itemName..'%s*=%s*%[%[(.-)%]%]')
-		local listOptions = string.match(luaScript.assemblescreen.Lines.Text,DDLEditor.OptionsPrefix..itemName..'%s*=%s*%{(.-)%}')
+		local list = string.match(luaScript.Text,DDLEditor.Prefix..itemName..'%s*=%s*%[%[(.-)%]%]')
+		local listName = string.match(luaScript.Text,DDLEditor.NamesPrefix..itemName..'%s*=%s*%[%[(.-)%]%]')
+		local listOptions = string.match(luaScript.Text,DDLEditor.OptionsPrefix..itemName..'%s*=%s*%{(.-)%}')
 		--Convert listName to Stringlist----
 		listName = toStringList(listName)
 		------------------------------------
@@ -462,9 +482,10 @@ function DDLEditor_rename()
 		newName = queryName(1)
 		if newName ~= nil then
 			local luaScript = getLuaScript()
-			luaScript.assemblescreen.Lines.Text = luaScript.assemblescreen.Lines.Text:gsub(DDLEditor.Prefix..DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],DDLEditor.Prefix..newName)
-			luaScript.assemblescreen.Lines.Text = luaScript.assemblescreen.Lines.Text:gsub(DDLEditor.NamesPrefix..DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],DDLEditor.NamesPrefix..newName)
-			luaScript.assemblescreen.Lines.Text = luaScript.assemblescreen.Lines.Text:gsub(DDLEditor.OptionsPrefix..DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],DDLEditor.OptionsPrefix..newName)
+			if luaScript == nil then return end
+			luaScript.Text = luaScript.Text:gsub(DDLEditor.Prefix..DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],DDLEditor.Prefix..newName)
+			luaScript.Text = luaScript.Text:gsub(DDLEditor.NamesPrefix..DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],DDLEditor.NamesPrefix..newName)
+			luaScript.Text = luaScript.Text:gsub(DDLEditor.OptionsPrefix..DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex],DDLEditor.OptionsPrefix..newName)
 			DDLEditor.cbDropDownList.Items[DDLEditor.cbDropDownList.ItemIndex] = newName
 		end
 	end
@@ -505,7 +526,8 @@ function DDLEditor_changePrefix()
 	end
 	if newPrefix ~= nil then
 		local luaScript = getLuaScript()
-		luaScript.assemblescreen.Lines.Text = luaScript.assemblescreen.Lines.Text:gsub(DDLEditor.Prefix,newPrefix)
+		if luaScript == nil then return end
+		luaScript.Text = luaScript.Text:gsub(DDLEditor.Prefix,newPrefix)
 		DDLEditor.Prefix = newPrefix
 	end
 end
@@ -545,7 +567,8 @@ function DDLEditor_changeNamesPrefix()
 	end
 	if newPrefix ~= nil then
 		local luaScript = getLuaScript()
-		luaScript.assemblescreen.Lines.Text = luaScript.assemblescreen.Lines.Text:gsub(DDLEditor.NamesPrefix,newPrefix)
+		if luaScript == nil then return end
+		luaScript.Text = luaScript.Text:gsub(DDLEditor.NamesPrefix,newPrefix)
 		DDLEditor.NamesPrefix = newPrefix
 	end
 end
@@ -585,16 +608,18 @@ function DDLEditor_changeOptionsPrefix()
 	end
 	if newPrefix ~= nil then
 		local luaScript = getLuaScript()
-		luaScript.assemblescreen.Lines.Text = luaScript.assemblescreen.Lines.Text:gsub(DDLEditor.OptionsPrefix,newPrefix)
+		if luaScript == nil then return end
+		luaScript.Text = luaScript.Text:gsub(DDLEditor.OptionsPrefix,newPrefix)
 		DDLEditor.OptionsPrefix = newPrefix
 	end
 end
 
 function addScripts()
 	local luaScript = getLuaScript()
+	if luaScript == nil then return end
 	--Deletes any addDropDownList calls
-	luaScript.assemblescreen.Lines.Text = string.gsub(luaScript.assemblescreen.Lines.Text,'addDropDownList%([^l][^i][^s][^t].[^%.][^%.][^%.]%S*%s*','')
-	if DDLEditor.cbDropDownList.Items.Count > 0 and luaScript.assemblescreen.Lines.Text:find(DDLEditor.NamesPrefix) ~= nil then
+	luaScript.Text = string.gsub(luaScript.Text,'addDropDownList%([^l][^i][^s][^t].[^%.][^%.][^%.]%S*%s*','')
+	if DDLEditor.cbDropDownList.Items.Count > 0 and luaScript.Text:find(DDLEditor.NamesPrefix) ~= nil then
 		local tmp = [[
 function addDropDownList(list,...)
 	local listName, listOptions = ...
@@ -653,7 +678,7 @@ end
 
 ]]
 		--Adds standalone addDropDownList Lua function to script
-		if string.find(luaScript.assemblescreen.Lines.Text,'function addDropDownList%(list,...%)') == nil then
+		if string.find(luaScript.Text,'function addDropDownList%(list,...%)') == nil then
 			addToLuaScript(tmp,false)
 		end
 		--Adds standalone addDropDownList commands
@@ -661,8 +686,8 @@ end
 			local a = DDLEditor.Prefix..DDLEditor.cbDropDownList.Items[i]
 			local b = DDLEditor.NamesPrefix..DDLEditor.cbDropDownList.Items[i]
 			local c = DDLEditor.OptionsPrefix..DDLEditor.cbDropDownList.Items[i]
-			if luaScript.assemblescreen.Lines.Text:find(b) ~= nil then
-				if luaScript.assemblescreen.Lines.Text:find(c) ~= nil then
+			if luaScript.Text:find(b) ~= nil then
+				if luaScript.Text:find(c) ~= nil then
 					addToLuaScript('addDropDownList('..a..','..b..','..c..')\r\n',false)
 				else
 					addToLuaScript('addDropDownList('..a..','..b..')\r\n',false)
@@ -671,7 +696,7 @@ end
 		end
 	else
 		--Deletes all addDropDownList function if no dropdown lists or no name lists found
-		luaScript.assemblescreen.Lines.Text = string.gsub(luaScript.assemblescreen.Lines.Text,'%s*function%s*addDropDownList.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end%s*','')
+		luaScript.Text = string.gsub(luaScript.Text,'%s*function%s*addDropDownList.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end%s*','')
 	end
 end
 
