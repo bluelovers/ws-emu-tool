@@ -21,6 +21,12 @@ DDLEditor.Prefix = 'myDropDownList_'
 DDLEditor.NamesPrefix = 'myDropDownListName_'
 DDLEditor.OptionsPrefix = 'myDropDownListOptions_'
 
+--Patterns of dropdown list entries in the main Lua script
+local LIST_VALUE_PATTERN = '%s*=%s*%[%[(.-)%]%]'
+local OPTIONS_VALUE_PATTERN = '%s*=%s*%{(.-)%}'
+local LIST_FIND_PATTERN = '%s*=%s*%[%[.-%]%]%s*'
+local OPTIONS_FIND_PATTERN = '%s*=%s*%{.-%}%s*'
+
 --Library Functions--------------------------------------------------------------------------------
 
 --Local Functions Declaration
@@ -30,6 +36,16 @@ local queryName
 local toBoolean
 local toStringList
 local isDuplicate
+local promptName
+local getSelectedItemName
+local matchList
+local querySelectedList
+local parseOptions
+local getFindPatterns
+local queryNewPrefix
+local applyPrefixChange
+local outputMatchLog
+local applyDropDown
 local updateConfig
 local loadConfig
 local saveConfig
@@ -85,34 +101,29 @@ function addToLuaScript(string,addToTop,spacingCount)
 	end
 end
 
+--Prompts until a non-empty name is entered (or the dialog is canceled) and replaces spaces with underscores.
+function promptName(title,prompt)
+	local name = ''
+	while name == '' do
+		name = inputQuery(title,prompt,'')
+	end
+	if name == nil then return end
+	name = name:gsub("%s","_")
+	return name
+end
+
 --Input Query for name
 function queryName(mode)
-	local itemName = ''
-	while itemName == '' do
-		if mode == nil then
-			itemName = inputQuery('Add Dropdown List','Give the list a name:','')
-		else
-			itemName = inputQuery('Rename Dropdown List','Give the list a name:','')
-		end
-	end
+	local title = 'Add Dropdown List'
+	if mode ~= nil then title = 'Rename Dropdown List' end
+	local itemName = promptName(title,'Give the list a name:')
 	if itemName == nil then return end
-	--Replace spaces with underscores
-	itemName = itemName:gsub("%s","_")
 	--Duplicate Name Check (requires an open Lua script window)
 	local luaScript = getLuaScript()
 	if luaScript == nil then return end
 	while isDuplicate(DDLEditor.Prefix..itemName..'%s*=',luaScript) do
-		itemName = ''
-		while itemName == '' do
-			if mode == nil then
-				itemName = inputQuery('Add Dropdown List','Duplicate found. Give another name:','')
-			else
-				itemName = inputQuery('Rename Dropdown List','Duplicate found. Give another name:','')
-			end
-		end
+		itemName = promptName(title,'Duplicate found. Give another name:')
 		if itemName == nil then return end
-		--Replace spaces with underscores
-		itemName = itemName:gsub("%s","_")
 	end
 	return itemName
 end
@@ -139,6 +150,116 @@ function isDuplicate(string,stringList)
 		end
 	end
 	return false
+end
+
+--Gets the name of the selected dropdown list, or nil when nothing is selected.
+function getSelectedItemName()
+	if DDLEditor.cbDropDownList.ItemIndex == -1 then return nil end
+	return DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex]
+end
+
+--Matches one dropdown list value in the main Lua script text.
+function matchList(luaScript,prefix,itemName,pattern)
+	return string.match(luaScript.Text,prefix..itemName..pattern)
+end
+
+--Queries the main Lua script for the selected dropdown list.
+--Returns the matched value and whether a selection was read from the script.
+function querySelectedList(prefix,pattern)
+	local itemName = getSelectedItemName()
+	if itemName == nil then return nil,false end
+	local luaScript = getLuaScript()
+	if luaScript == nil then return nil,false end
+	return matchList(luaScript,prefix,itemName,pattern),true
+end
+
+--Converts an options list string to readOnly/descriptionOnly/displayLike booleans.
+function parseOptions(options)
+	if options == nil then options = 'false,false,false' end
+	local a,b,c = string.match(options,'%s*(%a*)%s*,%s*(%a*)%s*,%s*(%a*)')
+	return toBoolean(a),toBoolean(b),toBoolean(c)
+end
+
+--Builds the three variable names and their find patterns for a dropdown list.
+function getFindPatterns(subName)
+	local itemName = {
+		DDLEditor.Prefix..subName,
+		DDLEditor.NamesPrefix..subName,
+		DDLEditor.OptionsPrefix..subName
+	}
+	return itemName,{
+		itemName[1]..LIST_FIND_PATTERN,
+		itemName[2]..LIST_FIND_PATTERN,
+		itemName[3]..OPTIONS_FIND_PATTERN
+	}
+end
+
+--Prompts for a new prefix, rejecting blank input and collisions with the other prefixes.
+function queryNewPrefix(title,currentPrefix,excludePrefix1,excludePrefix2)
+	local newPrefix
+	local promptFlag = 0
+	while true do
+		--Query for new prefix
+		if promptFlag == 0 then
+			newPrefix = inputQuery(title, "Enter new prefix:", currentPrefix:sub(0,string.len(currentPrefix)-1))
+		elseif promptFlag == 1 then
+			newPrefix = inputQuery(title, "Only spaces detected. Re-enter new prefix:", currentPrefix:sub(0,string.len(currentPrefix)-1))
+		elseif promptFlag == 2 then
+			newPrefix = inputQuery(title, "Duplicate prefix. Re-enter new prefix:", currentPrefix:sub(0,string.len(currentPrefix)-1))
+		end
+		--Break if inputQuery was canceled
+		if newPrefix == nil then
+			promptFlag = nil
+			break
+		elseif newPrefix:match("%S") == nil then --Set prompt to give another name
+			promptFlag = 1
+		end
+		--Concatenate underscore to new prefix
+		newPrefix = newPrefix.."_"
+		if
+			newPrefix:find(excludePrefix1) ~= nil or
+			newPrefix:find(excludePrefix2) ~= nil or
+			excludePrefix1:find(newPrefix) ~= nil or
+			excludePrefix2:find(newPrefix) ~= nil
+		then
+			promptFlag = 2
+		else --Replaces any spaces in new prefix with underscores and break
+			newPrefix:gsub("%s","_")
+			break
+		end
+	end
+	return newPrefix
+end
+
+--Applies a new prefix to the main Lua script and the editor state.
+function applyPrefixChange(title,prefixField,excludePrefix1,excludePrefix2)
+	local currentPrefix = DDLEditor[prefixField]
+	local newPrefix = queryNewPrefix(title,currentPrefix,excludePrefix1,excludePrefix2)
+	if newPrefix == nil then return end
+	local luaScript = getLuaScript()
+	if luaScript == nil then return end
+	luaScript.Text = luaScript.Text:gsub(currentPrefix,newPrefix)
+	DDLEditor[prefixField] = newPrefix
+end
+
+--Outputs a match to the Lua output window when output logging is enabled.
+function outputMatchLog(description,matchedName,parentDescription)
+	if DDLEditor.OutputLog ~= true then return end
+	print(string.format("%-15s %s","Match Found @","\""..description.."\""))
+	if parentDescription == nil then
+		print(string.format("%-15s %s","Matched Name:","\""..matchedName.."\"\r\n"))
+	else
+		print(string.format("%-15s %s","Matched Name:","\""..matchedName.."\""))
+		print(string.format("%-25s %s","Parent:","\""..parentDescription.."\"\r\n"))
+	end
+end
+
+--Applies a dropdown list and its options to an address list entry.
+function applyDropDown(alEntry,list,readOnly,descriptionOnly,displayLike)
+	alEntry.DropDownList.Text = list
+	alEntry.DropDownReadOnly = readOnly
+	alEntry.DropDownDescriptionOnly = descriptionOnly
+	alEntry.DisplayAsDropDownListItem = displayLike
 end
 
 --Update config strings
@@ -253,23 +374,14 @@ function DDLEditor_save()
 		if subName == nil then return false end
 	else
 	--Gets name of currently selected dropdown list.
-		subName = DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex]
+		subName = getSelectedItemName()
 	end
 	--[Table Order]-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	--Dropdown List
 	--Names List
 	--Options List
 	----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-	local itemName = {
-		DDLEditor.Prefix..subName,
-		DDLEditor.NamesPrefix..subName,
-		DDLEditor.OptionsPrefix..subName
-	}
-	local findPattern = {
-		itemName[1]..'%s*=%s*%[%[.-%]%]%s*',
-		itemName[2]..'%s*=%s*%[%[.-%]%]%s*',
-		itemName[3]..'%s*=%s*%{.-%}%s*'
-	}
+	local itemName, findPattern = getFindPatterns(subName)
 
 	local replacePattern = {}
 	replacePattern[1] = itemName[1]..' = [['..DDLEditor.mmList.Lines.Text..']]'
@@ -311,22 +423,14 @@ end
 function DDLEditor_delete()
 	local confirm = messageDialog('Are you sure?',mtConfirmation,mbYes,mbNo)
 	if confirm == mrYes then
-		if DDLEditor.cbDropDownList.ItemIndex ~= -1 then
+		local subName = getSelectedItemName()
+		if subName ~= nil then
 			--[Table Order]---------------------------------------------------------------------------------------
 			--Dropdown List
 			--Names List
 			--Options List
 			------------------------------------------------------------------------------------------------------
-			local itemName = {
-				DDLEditor.Prefix..DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex],
-				DDLEditor.NamesPrefix..DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex],
-				DDLEditor.OptionsPrefix..DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex]
-			}
-			local findPattern = {
-				itemName[1]..'%s*=%s*%[%[.-%]%]%s*',
-				itemName[2]..'%s*=%s*%[%[.-%]%]%s*',
-				itemName[3]..'%s*=%s*%{.-%}%s*'
-			}
+			local _, findPattern = getFindPatterns(subName)
 			------------------------------------------------------------------------------------------------------
 			local luaScript = getLuaScript()
 			if luaScript == nil then return end
@@ -339,39 +443,24 @@ function DDLEditor_delete()
 end
 
 function DDLEditor_loadList()
-	if DDLEditor.cbDropDownList.ItemIndex ~= -1 then
-		local itemName = DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex]
-		local luaScript = getLuaScript()
-		if luaScript == nil then return end
-		local tmp = string.match(luaScript.Text,DDLEditor.Prefix..itemName..'%s*=%s*%[%[(.-)%]%]')
-		DDLEditor.mmList.Lines.Text = tmp
-	end
+	local tmp, selected = querySelectedList(DDLEditor.Prefix,LIST_VALUE_PATTERN)
+	if not selected then return end
+	DDLEditor.mmList.Lines.Text = tmp
 end
 
 function DDLEditor_loadNames()
-	if DDLEditor.cbDropDownList.ItemIndex ~= -1 then
-		local itemName = DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex]
-		local luaScript = getLuaScript()
-		if luaScript == nil then return end
-		local tmp = string.match(luaScript.Text,DDLEditor.NamesPrefix..itemName..'%s*=%s*%[%[(.-)%]%]')
-		DDLEditor.mmMatch.Lines.Text = tmp
-	end
+	local tmp, selected = querySelectedList(DDLEditor.NamesPrefix,LIST_VALUE_PATTERN)
+	if not selected then return end
+	DDLEditor.mmMatch.Lines.Text = tmp
 end
 
 function DDLEditor_loadOptions()
-	if DDLEditor.cbDropDownList.ItemIndex ~= -1 then
-		local itemName = DDLEditor.cbDropDownList.Items.String[DDLEditor.cbDropDownList.ItemIndex]
-		local luaScript = getLuaScript()
-		if luaScript == nil then return end
-		local tmp = string.match(luaScript.Text,DDLEditor.OptionsPrefix..itemName..'%s*=%s*%{(.-)%}')
-		--Checks if options list exists, else creates an empty one--------
-		if tmp == nil then tmp = 'false,false,false' end
-		local a,b,c = string.match(tmp,'%s*(%a*)%s*,%s*(%a*)%s*,%s*(%a*)')
-		------------------------------------------------------------------
-		DDLEditor.chkReadOnly.Checked = toBoolean(a)
-		DDLEditor.chkDescriptionOnly.Checked = toBoolean(b)
-		DDLEditor.chkDisplayLike.Checked = toBoolean(c)
-	end
+	local tmp, selected = querySelectedList(DDLEditor.OptionsPrefix,OPTIONS_VALUE_PATTERN)
+	if not selected then return end
+	local a,b,c = parseOptions(tmp)
+	DDLEditor.chkReadOnly.Checked = a
+	DDLEditor.chkDescriptionOnly.Checked = b
+	DDLEditor.chkDisplayLike.Checked = c
 end
 
 function DDEditor_execute()
@@ -380,19 +469,14 @@ function DDEditor_execute()
 		if luaScript == nil then return end
 		local itemName = DDLEditor.cbDropDownList.Items[v]
 		--Get dropdown list, name list and options list
-		local list = string.match(luaScript.Text,DDLEditor.Prefix..itemName..'%s*=%s*%[%[(.-)%]%]')
-		local listName = string.match(luaScript.Text,DDLEditor.NamesPrefix..itemName..'%s*=%s*%[%[(.-)%]%]')
-		local listOptions = string.match(luaScript.Text,DDLEditor.OptionsPrefix..itemName..'%s*=%s*%{(.-)%}')
+		local list = matchList(luaScript,DDLEditor.Prefix,itemName,LIST_VALUE_PATTERN)
+		local listName = matchList(luaScript,DDLEditor.NamesPrefix,itemName,LIST_VALUE_PATTERN)
+		local listOptions = matchList(luaScript,DDLEditor.OptionsPrefix,itemName,OPTIONS_VALUE_PATTERN)
 		--Convert listName to Stringlist----
 		listName = toStringList(listName)
 		------------------------------------
 		--Load Options from listOptions string---
-		local a,b,c
-		if listOptions ~= nil then
-			a,b,c = string.match(listOptions,'%s*(%a*)%s*,%s*(%a*)%s*,%s*(%a*)')
-		else
-			a,b,c = false,false,false
-		end
+		local a,b,c = parseOptions(listOptions)
 		-----------------------------------------
 		local al=getAddressList()
 		for i=0,al.Count-1 do
@@ -400,18 +484,8 @@ function DDEditor_execute()
 				--No Parent String Found
 				if string.find(listName[j],':') == nil then
 					if al[i].Description:match(listName[j]) then
-						--Output Log--------------------------------------------------------------------------
-						if DDLEditor.OutputLog == true then
-							local a = string.format("%-15s %s","Match Found @","\""..al[i].Description.."\"")
-							local b = string.format("%-15s %s","Matched Name:","\""..listName[j].."\"\r\n")
-							print(a)
-							print(b)
-						end
-						--------------------------------------------------------------------------------------
-						al[i].DropDownList.Text = list
-						al[i].DropDownReadOnly = toBoolean(a)
-						al[i].DropDownDescriptionOnly = toBoolean(b)
-						al[i].DisplayAsDropDownListItem = toBoolean(c)
+						outputMatchLog(al[i].Description,listName[j])
+						applyDropDown(al[i],list,a,b,c)
 					end
 				else
 				--Parent String Found
@@ -419,20 +493,8 @@ function DDEditor_execute()
 						local splitName = listName[j]:match('(.*):')
 						local splitParent = listName[j]:match(':(.*)')
 						if al[i].Parent.Description:match(splitParent) and (al[i].Description:match(splitName) or splitName == "*") then
-							--Output Log--------------------------------------------------------------------------
-							if DDLEditor.OutputLog == true then
-								local a = string.format("%-15s %s","Match Found @","\""..al[i].Description.."\"")
-								local b = string.format("%-15s %s","Matched Name:","\""..splitName.."\"")
-								local c = string.format("%-25s %s","Parent:","\""..al[i].Parent.Description.."\"\r\n")
-								print(a)
-								print(b)
-								print(c)
-							end
-							--------------------------------------------------------------------------------------
-							al[i].DropDownList.Text = list
-							al[i].DropDownReadOnly = toBoolean(a)
-							al[i].DropDownDescriptionOnly = toBoolean(b)
-							al[i].DisplayAsDropDownListItem = toBoolean(c)
+							outputMatchLog(al[i].Description,splitName,al[i].Parent.Description)
+							applyDropDown(al[i],list,a,b,c)
 						end
 					end
 				end
@@ -492,126 +554,15 @@ function DDLEditor_rename()
 end
 
 function DDLEditor_changePrefix()
-	local newPrefix
-	local promptFlag = 0
-	while true do
-		--Query for new prefix
-		if promptFlag == 0 then
-			newPrefix = inputQuery("Change dropdown list prefix", "Enter new prefix:", DDLEditor.Prefix:sub(0,string.len(DDLEditor.Prefix)-1))
-		elseif promptFlag == 1 then
-			newPrefix = inputQuery("Change dropdown list prefix", "Only spaces detected. Re-enter new prefix:", DDLEditor.Prefix:sub(0,string.len(DDLEditor.Prefix)-1))
-		elseif promptFlag == 2 then
-			newPrefix = inputQuery("Change dropdown list prefix", "Duplicate prefix. Re-enter new prefix:", DDLEditor.Prefix:sub(0,string.len(DDLEditor.Prefix)-1))
-		end
-		--Break if inputQuery was canceled
-		if newPrefix == nil then
-			promptFlag = nil
-			break
-		elseif newPrefix:match("%S") == nil then --Set prompt to give another name
-			promptFlag = 1
-		end
-		--Concatenate underscore to new prefix
-		newPrefix = newPrefix.."_"
-		if
-			newPrefix:find(DDLEditor.NamesPrefix) ~= nil or
-			newPrefix:find(DDLEditor.OptionsPrefix) ~= nil or
-			DDLEditor.NamesPrefix:find(newPrefix) ~= nil or
-			DDLEditor.OptionsPrefix:find(newPrefix) ~= nil
-		then
-			promptFlag = 2
-		else --Replaces any spaces in new prefix with underscores and break
-			newPrefix:gsub("%s","_")
-			break
-		end
-	end
-	if newPrefix ~= nil then
-		local luaScript = getLuaScript()
-		if luaScript == nil then return end
-		luaScript.Text = luaScript.Text:gsub(DDLEditor.Prefix,newPrefix)
-		DDLEditor.Prefix = newPrefix
-	end
+	applyPrefixChange("Change dropdown list prefix",'Prefix',DDLEditor.NamesPrefix,DDLEditor.OptionsPrefix)
 end
 
 function DDLEditor_changeNamesPrefix()
-	local newPrefix
-	local promptFlag = 0
-	while true do
-		--Query for new prefix
-		if promptFlag == 0 then
-			newPrefix = inputQuery("Change names prefix", "Enter new prefix:", DDLEditor.NamesPrefix:sub(0,string.len(DDLEditor.NamesPrefix)-1))
-		elseif promptFlag == 1 then
-			newPrefix = inputQuery("Change names prefix", "Only spaces detected. Re-enter new prefix:", DDLEditor.NamesPrefix:sub(0,string.len(DDLEditor.NamesPrefix)-1))
-		elseif promptFlag == 2 then
-			newPrefix = inputQuery("Change names prefix", "Duplicate prefix. Re-enter new prefix:", DDLEditor.NamesPrefix:sub(0,string.len(DDLEditor.NamesPrefix)-1))
-		end
-		--Break if inputQuery was canceled
-		if newPrefix == nil then
-			promptFlag = nil
-			break
-		elseif newPrefix:match("%S") == nil then --Set prompt to give another name
-			promptFlag = 1
-		end
-		--Concatenate underscore to new prefix
-		newPrefix = newPrefix.."_"
-		if
-				newPrefix:find(DDLEditor.Prefix) ~= nil or
-				newPrefix:find(DDLEditor.OptionsPrefix) ~= nil or
-				DDLEditor.Prefix:find(newPrefix) ~= nil or
-				DDLEditor.OptionsPrefix:find(newPrefix) ~= nil
-			then
-			promptFlag = 2
-		else --Replaces any spaces in new prefix with underscores and break
-			newPrefix:gsub("%s","_")
-			break
-		end
-	end
-	if newPrefix ~= nil then
-		local luaScript = getLuaScript()
-		if luaScript == nil then return end
-		luaScript.Text = luaScript.Text:gsub(DDLEditor.NamesPrefix,newPrefix)
-		DDLEditor.NamesPrefix = newPrefix
-	end
+	applyPrefixChange("Change names prefix",'NamesPrefix',DDLEditor.Prefix,DDLEditor.OptionsPrefix)
 end
 
 function DDLEditor_changeOptionsPrefix()
-	local newPrefix
-	local promptFlag = 0
-	while true do
-		--Query for new prefix
-		if promptFlag == 0 then
-			newPrefix = inputQuery("Change options prefix", "Enter new prefix:", DDLEditor.OptionsPrefix:sub(0,string.len(DDLEditor.OptionsPrefix)-1))
-		elseif promptFlag == 1 then
-			newPrefix = inputQuery("Change options prefix", "Only spaces detected. Re-enter new prefix:", DDLEditor.OptionsPrefix:sub(0,string.len(DDLEditor.OptionsPrefix)-1))
-		elseif promptFlag == 2 then
-			newPrefix = inputQuery("Change options prefix", "Duplicate prefix. Re-enter new prefix:", DDLEditor.OptionsPrefix:sub(0,string.len(DDLEditor.OptionsPrefix)-1))
-		end
-		--Break if inputQuery was canceled
-		if newPrefix == nil then
-			promptFlag = nil
-			break
-		elseif newPrefix:match("%S") == nil then --Set prompt to give another name
-			promptFlag = 1
-		end
-		--Concatenate underscore to new prefix
-		newPrefix = newPrefix.."_"
-		if
-				newPrefix:find(DDLEditor.Prefix) ~= nil or
-				newPrefix:find(DDLEditor.NamesPrefix) ~= nil or
-				DDLEditor.Prefix:find(newPrefix) ~= nil or
-				DDLEditor.NamesPrefix:find(newPrefix) ~= nil
-			then
-			promptFlag = 2
-		else --Replaces any spaces in new prefix with underscores and break
-			newPrefix:gsub("%s","_")
-			break
-		end
-	end
-	if newPrefix ~= nil then
-		local luaScript = getLuaScript()
-		if luaScript == nil then return end
-		luaScript.Text = luaScript.Text:gsub(DDLEditor.OptionsPrefix,newPrefix)
-		DDLEditor.OptionsPrefix = newPrefix
-	end
+	applyPrefixChange("Change options prefix",'OptionsPrefix',DDLEditor.Prefix,DDLEditor.NamesPrefix)
 end
 
 function addScripts()
