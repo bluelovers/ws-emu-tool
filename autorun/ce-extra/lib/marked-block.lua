@@ -7,7 +7,7 @@
 --- ```
 local markedBlock = {}
 
---Escapes magic characters of a block name for use in Lua patterns.
+--Escapes magic characters of a string for use in Lua patterns.
 local function escapeName(name)
 	return (name:gsub("(%W)", "%%%1"))
 end
@@ -58,6 +58,12 @@ function markedBlock.markers(name)
 	return "-- BEGIN " .. name .. " ===", "-- END " .. name .. " ==="
 end
 
+--Builds the Lua patterns matching the marker lines of markedBlock.markers.
+local function markerPatterns(name)
+	local beginMarker, endMarker = markedBlock.markers(name)
+	return escapeName(beginMarker), escapeName(endMarker)
+end
+
 --Removes blank lines at the start and end of the code, keeping the
 --indentation of the first and last real code lines.
 --Returns the trimmed code.
@@ -71,26 +77,32 @@ function markedBlock.trim(code)
 	return table.concat(lines, "\n", first, last)
 end
 
---Checks that both markers exist exactly once and in the correct order.
---Returns true, or nil plus 'not-found', 'duplicate' or 'unmatched'.
-function markedBlock.verify(text, name)
-	local begins = findAll(text, "%-%- BEGIN " .. escapeName(name) .. " ===")
-	local ends = findAll(text, "%-%- END " .. escapeName(name) .. " ===")
+--Locates both markers, checking that each exists exactly once and in the
+--correct order.
+--Returns beginStart, beginEnd, endStart, endEnd or nil plus an error reason.
+local function locateMarkers(text, name)
+	local beginPattern, endPattern = markerPatterns(name)
+	local begins = findAll(text, beginPattern)
+	local ends = findAll(text, endPattern)
 	if #begins == 0 and #ends == 0 then return nil, "not-found" end
 	if #begins > 1 or #ends > 1 then return nil, "duplicate" end
 	if #begins == 0 or #ends == 0 then return nil, "unmatched" end
 	if ends[1][1] < begins[1][1] then return nil, "unmatched" end
+	return begins[1][1], begins[1][2], ends[1][1], ends[1][2]
+end
+
+--Checks that both markers exist exactly once and in the correct order.
+--Returns true, or nil plus 'not-found', 'duplicate' or 'unmatched'.
+function markedBlock.verify(text, name)
+	local bs, err = locateMarkers(text, name)
+	if bs == nil then return nil, err end
 	return true
 end
 
 --Locates the marked block of name.
 --Returns beginStart, beginEnd, endStart, endEnd or nil plus an error reason.
 function markedBlock.find(text, name)
-	local ok, err = markedBlock.verify(text, name)
-	if ok ~= true then return nil, err end
-	local bs, be = string.find(text, "%-%- BEGIN " .. escapeName(name) .. " ===")
-	local es, ee = string.find(text, "%-%- END " .. escapeName(name) .. " ===")
-	return bs, be, es, ee
+	return locateMarkers(text, name)
 end
 
 --Returns the trimmed content of the marked block, or nil plus an error reason.
@@ -117,13 +129,12 @@ end
 function markedBlock.set(text, name, content)
 	content = markedBlock.trim(content)
 	local bs, be, es, ee = markedBlock.find(text, name)
+	local eol = detectEol(text)
 	if bs ~= nil then
-		local eol = detectEol(text)
 		return text:sub(1, be) .. padded(eol, content) .. text:sub(es)
 	end
 	if be ~= "not-found" then return nil, be end
 	if content == "" then return text end
-	local eol = detectEol(text)
 	local beginMarker, endMarker = markedBlock.markers(name)
 	if text ~= "" and text:sub(-1):match("[\r\n]") == nil then text = text .. eol end
 	return text .. beginMarker .. padded(eol, content) .. endMarker
