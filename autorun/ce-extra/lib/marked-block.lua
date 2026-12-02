@@ -54,6 +54,38 @@ local function padded(eol, content)
 	return eol .. eol .. content .. eol .. eol
 end
 
+--Clamps a blank-line count to the range 1..2 (three or more collapse to two).
+local function clampBlanks(blanks)
+	if blanks < 1 then return 1 end
+	if blanks > 2 then return 2 end
+	return blanks
+end
+
+--Normalizes the text in front of a marker so it ends with one or two blank
+--lines before the marker line, collapsing three or more to two. An empty
+--prefix (marker at the very start) is kept as is; a prefix made only of
+--whitespace becomes a single blank line.
+local function padBefore(prefix, eol)
+	if prefix == "" then return prefix end
+	local base = prefix:gsub("[\r\n \t]*$", "")
+	local newlines = select(2, prefix:sub(#base + 1):gsub("\n", ""))
+	if base == "" then
+		return string.rep(eol, clampBlanks(newlines))
+	end
+	return base .. string.rep(eol, clampBlanks(newlines - 1) + 1)
+end
+
+--Normalizes the text after a marker so it starts with one or two blank lines
+--after the marker line, collapsing three or more to two, keeping the rest
+--untouched.
+local function padAfter(suffix, eol)
+	local _, leadEnd = suffix:find("^([ \t]*\r?\n)+")
+	local lead = suffix:sub(1, leadEnd or 0)
+	local newlines = select(2, lead:gsub("\n", ""))
+	local rest = suffix:sub(#lead + 1)
+	return string.rep(eol, clampBlanks(newlines - 1) + 1) .. rest
+end
+
 --Builds the BEGIN and END marker lines of a block name.
 function markedBlock.markers(name)
 	return "-- BEGIN " .. name .. " ===", "-- END " .. name .. " ==="
@@ -125,20 +157,25 @@ end
 
 --Trims the code first, then replaces the marked block content, appending a new
 --block when it does not exist. The code is always padded with blank lines
---inside the markers. An empty content on a missing block leaves the text unchanged.
+--inside the markers, and the surrounding text is normalized so the block keeps
+--one or two blank lines before the BEGIN marker and after the END marker,
+--collapsing three or more blank lines to two.
+--An empty content on a missing block leaves the text unchanged.
 --Returns the new text or nil plus an error reason.
 function markedBlock.set(text, name, content)
 	content = markedBlock.trim(content)
 	local bs, be, es, ee = markedBlock.find(text, name)
 	local eol = detectEol(text)
+	local beginMarker, endMarker = markedBlock.markers(name)
 	if bs ~= nil then
-		return text:sub(1, be) .. padded(eol, content) .. text:sub(es)
+		return padBefore(text:sub(1, bs - 1), eol)
+			.. beginMarker .. padded(eol, content) .. endMarker
+			.. padAfter(text:sub(ee + 1), eol)
 	end
 	if be ~= "not-found" then return nil, be end
 	if content == "" then return text end
-	local beginMarker, endMarker = markedBlock.markers(name)
-	if text ~= "" and text:sub(-1):match("[\r\n]") == nil then text = text .. eol end
-	return text .. beginMarker .. padded(eol, content) .. endMarker
+	return padBefore(text, eol)
+		.. beginMarker .. padded(eol, content) .. endMarker .. padAfter("", eol)
 end
 
 return markedBlock
