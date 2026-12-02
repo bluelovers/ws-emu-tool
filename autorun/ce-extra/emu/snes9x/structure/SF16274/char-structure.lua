@@ -1,4 +1,5 @@
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/DropDownList.lua]])
 
 -- 角色記錄間距：分組名「角色 +50」= 每角色 0x50 byte（由既有位址反推驗證）。
 local CHAR_STRIDE = 0x50
@@ -25,10 +26,9 @@ local TEMPLATE_INDEX = "000"
 --      非數字命名的既有記錄一律保留。
 --   4. 退役以刪除父記錄完成，子層一併移除；受管記錄的 record ID 會改變
 --      （依附舊 ID 的熱鍵／外部引用會失效）。
---   5. 模板欄位的選項設定隨欄位複製：record Options（如 moManualExpandCollapse）、
---      DropDownList 項目與 DisplayValueAsItem／DropDownReadOnly／DropDownDescriptionOnly
---      旗標（寫入方式同 DDLEditor：DropDownList.Text = 多行字串）；選項寫入在欄位
---      建立完成後補寫，失敗只計入 errors，不中斷該欄位與後續重建。
+--   5. 模板欄位的選項設定隨欄位複製：record Options（如 moManualExpandCollapse）
+--      與 DropDownList 節點（項目清單及其選項）；選項寫入在欄位建立完成後補寫，
+--      失敗只計入 errors，不中斷該欄位與後續重建。
 --   6. 回傳字串含收尾驗證（groups/characters/fields 實際值/預期值）與錯誤計數。
 function snes_build_char_structure(opts)
 	opts = opts or {}
@@ -112,13 +112,6 @@ function snes_build_char_structure(opts)
 	for _, f in ipairs(tf.records) do
 		local off = rp_offset_of(base, rp_prop(f, "Address"))
 		if off == nil then skipped = skipped + 1 end
-		-- 下拉選單項目：無 DropDownList 或空清單維持 nil（重建時不寫入）。
-		local ddl = rp_prop(f, "DropDownList")
-		local ddl_text = nil
-		if ddl ~= nil then
-			local okT, text = pcall(function() return ddl.Text end)
-			if okT and type(text) == "string" and text ~= "" then ddl_text = text end
-		end
 		template_fields[#template_fields + 1] = {
 			desc = tostring(rp_prop(f, "Description") or ""),
 			offset = off,
@@ -126,10 +119,8 @@ function snes_build_char_structure(opts)
 			hex = rp_prop(f, "ShowAsHex"),
 			signed = rp_prop(f, "ShowAsSigned"),
 			options = rp_prop(f, "Options"),
-			ddl = ddl_text,
-			ddl_readonly = rp_prop(f, "DropDownReadOnly"),
-			ddl_desc_only = rp_prop(f, "DropDownDescriptionOnly"),
-			ddl_display = rp_prop(f, "DisplayAsDropDownListItem"),
+			-- DropDownList 節點設定；模板無項目時為 nil（重建時不寫入）。
+			ddl = nt_read("DropDownList", f),
 		}
 	end
 
@@ -227,16 +218,13 @@ function snes_build_char_structure(opts)
 							fr.Address = snes_offset_address(f.offset + idx * CHAR_STRIDE)
 							fr:appendToEntry(c_rec)
 
-							-- 補寫模板的選項設定（Options / DropDownList）：欄位已建立，
-							-- 失敗只計錯不回滾，避免半成品欄位脫離群組。
+							-- 補寫模板的選項設定（record Options / DropDownList 節點）：
+							-- 欄位已建立，失敗只計錯不回滾，避免半成品欄位脫離群組。
 							local okO, eO = pcall(function()
 								if type(f.options) == "string" and f.options ~= "" and f.options ~= "[]" then
 									fr.Options = f.options
 								end
-								if f.ddl ~= nil then fr.DropDownList.Text = f.ddl end
-								if type(f.ddl_readonly) == "boolean" then fr.DropDownReadOnly = f.ddl_readonly end
-								if type(f.ddl_desc_only) == "boolean" then fr.DropDownDescriptionOnly = f.ddl_desc_only end
-								if type(f.ddl_display) == "boolean" then fr.DisplayAsDropDownListItem = f.ddl_display end
+								if f.ddl ~= nil then nt_write("DropDownList", fr, f.ddl) end
 							end)
 							if not okO then
 								err = err + 1
