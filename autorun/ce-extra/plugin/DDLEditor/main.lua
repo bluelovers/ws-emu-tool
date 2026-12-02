@@ -700,9 +700,20 @@ end
 			end
 		end
 	end
-	--Deletes the legacy addDropDownList function left outside the block markers; set() writes the current one back inside the first block
-	luaScript.Text = string.gsub(luaScript.Text,
-		'%s*function%s*addDropDownList.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end%s*', '')
+	--The fix applies only while the shared block markers are absent; a function beside existing markers comes from a manual edit, where an automatic replacement is unreliable, so it is reported instead of touched
+	local bs, be, es, ee = markedBlock.find(luaScript.Text, SHARED_BLOCK_NAME)
+	if bs == nil then
+		--Legacy migration only: with no markers the whole script is outside text, so this frozen 11-end pattern deletes the old function and set() writes the current one back inside the new block
+		--The pattern is deliberately frozen: code inside the markers is managed by set(), never by retuning this gsub to template changes
+		luaScript.Text = string.gsub(luaScript.Text,
+			'%s*function%s*addDropDownList.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end.-end%s*', '')
+	else
+		--Scans only the text outside the markers
+		local outside = luaScript.Text:sub(1, bs - 1) .. luaScript.Text:sub(ee + 1)
+		if outside:find('function%s*addDropDownList') ~= nil then
+			print('DDLEditor warning: function addDropDownList found outside the ' .. SHARED_BLOCK_NAME .. ' block; left unchanged')
+		end
+	end
 	local newText, err = markedBlock.set(luaScript.Text, SHARED_BLOCK_NAME, functionContent)
 	if newText == nil then
 		messageDialog('Shared block ' .. SHARED_BLOCK_NAME .. ' could not be updated: ' .. err, mtError, mbOK)
