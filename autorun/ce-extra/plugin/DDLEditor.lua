@@ -468,6 +468,7 @@ local function DDLEditor_delete()
 end
 
 local function DDEditor_execute()
+	local unmatched = {}
 	for v = 0, DDLEditor.cbDropDownList.Items.Count - 1 do
 		local luaScript = getLuaScript()
 		if luaScript == nil then return end
@@ -482,6 +483,7 @@ local function DDEditor_execute()
 		--Load Options from listOptions string---
 		local a, b, c = parseOptions(listOptions)
 		-----------------------------------------
+		local matched = false
 		local al = getAddressList()
 		for i = 0, al.Count - 1 do
 			for j = 0, listName.Count - 1 do
@@ -490,6 +492,7 @@ local function DDEditor_execute()
 					if al[i].Description:match(listName[j]) then
 						outputMatchLog(al[i].Description, listName[j])
 						applyDropDown(al[i], list, a, b, c)
+						matched = true
 					end
 				else
 					--Parent String Found
@@ -499,11 +502,20 @@ local function DDEditor_execute()
 						if al[i].Parent.Description:match(splitParent) and (al[i].Description:match(splitName) or splitName == "*") then
 							outputMatchLog(al[i].Description, splitName, al[i].Parent.Description)
 							applyDropDown(al[i], list, a, b, c)
+							matched = true
 						end
 					end
 				end
 			end
 		end
+		--Collects lists that have targets but matched no address list entry
+		if listName.Count > 0 and not matched then
+			unmatched[#unmatched + 1] = itemName
+		end
+	end
+	--Warns once about every list whose targets matched nothing
+	if #unmatched > 0 then
+		messageDialog('No matching address list entries for: ' .. table.concat(unmatched, ', '), mtWarning, mbOK)
 	end
 end
 
