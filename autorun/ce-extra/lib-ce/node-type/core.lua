@@ -5,8 +5,11 @@
 --             內容以 spec 的 text 鍵讀寫。
 --   fields    選項／欄位定義：xml = CT 名稱，lua = record 屬性名，kind = 寫入型別，
 --             form = CT 呈現形式，必須明示：
---               "attr" 節點元素上的屬性（如 <CheatEntry NoCheckbox="1">）
---               "elem" 節點的子元素（如 <Description>…</Description>）
+--               "attr"       節點元素上的屬性（如 <CheatEntry NoCheckbox="1">）
+--               "elem"       節點的子元素，值在文字內容（如 <Description>…</Description>）
+--               "elem-attrs" 節點的子元素，值在該子元素的屬性集，
+--                            每個旗標一個屬性、值為 "1"、缺席省略
+--                            （如 <Options moHideChildren="1" moManualExpandCollapse="1"/>）
 --             kind 支援 "string"（原樣）、"boolean"（接受 "1"/"0"、"true"/"false"）、
 --             "flags"（集合字串，裸名自動補方括號）；其餘 kind 原樣通過。
 -- spec 以 xml 名為鍵、值為 CE Lua 側的值；讀、寫與建立共用同一份定義。
@@ -18,13 +21,17 @@ dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]]
 NT_TYPES = NT_TYPES or {}
 
 -- 取節點定義；未註冊代表呼叫端傳錯 tag，直接拋錯不靜默。
--- 每個 field 必須帶 form（"attr" / "elem"），否則無法還原 CT 結構，載入即報錯。
+-- 每個 field 必須帶 form（"attr" / "elem" / "elem-attrs"），否則無法還原 CT 結構，載入即報錯。
 local function node_def(tag)
 	local def = NT_TYPES[tag]
 	if def == nil then error("unknown node type: " .. tostring(tag), 3) end
 	for i, field in ipairs(def.fields or {}) do
-		if field.form ~= "attr" and field.form ~= "elem" then
-			error(string.format("node type %s field #%d (%s): form must be \"attr\" or \"elem\"",
+		if field.form ~= "attr" and field.form ~= "elem" and field.form ~= "elem-attrs" then
+			error(string.format("node type %s field #%d (%s): form must be \"attr\", \"elem\" or \"elem-attrs\"",
+				tag, i, tostring(field.xml)), 3)
+		end
+		if field.form == "elem-attrs" and field.kind ~= "flags" then
+			error(string.format("node type %s field #%d (%s): form \"elem-attrs\" requires kind \"flags\"",
 				tag, i, tostring(field.xml)), 3)
 		end
 	end

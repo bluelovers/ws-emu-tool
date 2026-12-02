@@ -6,7 +6,7 @@ dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/core.lua]])
 NT_TYPES.MemoryRecord = {
 	fields = {
 		{ xml = "Description", lua = "Description", kind = "string", form = "elem" },
-		{ xml = "Options", lua = "Options", kind = "flags", form = "elem" },
+		{ xml = "Options", lua = "Options", kind = "flags", form = "elem-attrs" },
 		{ xml = "GroupHeader", lua = "IsGroupHeader", kind = "boolean", form = "elem" },
 		{ xml = "NoCheckbox", lua = "NoCheckbox", kind = "boolean", form = "attr" },
 		{ xml = "VariableType", lua = "VarType", kind = "string", form = "elem" },

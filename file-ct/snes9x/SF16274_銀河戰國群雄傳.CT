@@ -380,7 +380,7 @@
             <CheatEntry>
               <ID>1442</ID>
               <Description>"001-010"</Description>
-              <Options moManualExpandCollapse="1"/>
+              <Options moHideChildren="1" moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -1528,7 +1528,7 @@
             <CheatEntry>
               <ID>1583</ID>
               <Description>"011-020"</Description>
-              <Options moManualExpandCollapse="1"/>
+              <Options moHideChildren="1" moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
