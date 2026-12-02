@@ -93,6 +93,13 @@ function markedBlock.find(text, name)
 	return bs, be, es, ee
 end
 
+--Returns the trimmed content of the marked block, or nil plus an error reason.
+function markedBlock.get(text, name)
+	local bs, be, es, ee = markedBlock.find(text, name)
+	if bs == nil then return nil, be end
+	return markedBlock.trim(text:sub(be+1,es-1))
+end
+
 --Trims the code first, then replaces the content between the existing markers.
 --Returns the new text or nil plus an error reason.
 function markedBlock.replace(text, name, content)

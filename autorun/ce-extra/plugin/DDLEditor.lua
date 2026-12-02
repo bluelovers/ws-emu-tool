@@ -29,10 +29,12 @@ local OPTIONS_VALUE_PATTERN = '%s*=%s*%{(.-)%}'
 local LIST_FIND_PATTERN = '%s*=%s*%[%[.-%]%]%s*'
 local OPTIONS_FIND_PATTERN = '%s*=%s*%{.-%}%s*'
 
---Names of the shared block markers written into the main Lua script by addScripts()
---The first block holds the addDropDownList function, the second block its calls
+--Names of the block markers written into the main Lua script
+--SHARED holds the addDropDownList function, SHARED-CALLS its calls,
+--DEFS holds all dropdown list / names / options definitions together
 local SHARED_BLOCK_NAME = 'DDLEditor-SHARED'
 local SHARED_CALLS_BLOCK_NAME = 'DDLEditor-SHARED-CALLS'
+local DEFS_BLOCK_NAME = 'DDLEditor-DEFS'
 
 --Library Functions--------------------------------------------------------------------------------
 
@@ -48,24 +50,6 @@ local function getLuaScript()
 		end
 	end
 	return lines
-end
-
---Concatenate string to Lua script. Can concatenate to start or end of script.
-local function addToLuaScript(string,addToTop,spacingCount)
-	local luaScript = getLuaScript()
-	if luaScript == nil then return end
-	--Sets spacing
-	local spacing = ''
-	if spacingCount == nil then spacingCount = 1 end
-	--Mandatory newline when adding to top
-	if addToTop ~= false then spacing = '\r\n' end
-	for i=2,spacingCount do	spacing = spacing..'\r\n' end
-	--Concatenate
-	if addToTop == false then
-		luaScript.Text = luaScript.Text..spacing..string
-	else
-		luaScript.Text = string..spacing..luaScript.Text
-	end
 end
 
 --Finds string in stringList and returns whether there is a duplicate.
@@ -229,6 +213,35 @@ local function applyDropDown(alEntry,list,readOnly,descriptionOnly,displayLike)
 	alEntry.DisplayAsDropDownListItem = displayLike
 end
 
+--Appends definitions to the shared definitions block of the main Lua script.
+--Returns true on success; shows a dialog and returns false when the block is corrupted.
+local function addDefinitions(definitions)
+	local luaScript = getLuaScript()
+	if luaScript == nil then return false end
+	local content, err = markedBlock.get(luaScript.Text, DEFS_BLOCK_NAME)
+	if content == nil then
+		if err ~= 'not-found' then
+			messageDialog('Definitions block '..DEFS_BLOCK_NAME..' markers are invalid: '..err, mtError, mbOK)
+			return false
+		end
+		content = ''
+	end
+	for i=1,#definitions do
+		if content == '' then
+			content = definitions[i]
+		else
+			content = content..'\r\n\r\n'..definitions[i]
+		end
+	end
+	local newText, setErr = markedBlock.set(luaScript.Text, DEFS_BLOCK_NAME, content)
+	if newText == nil then
+		messageDialog('Definitions block '..DEFS_BLOCK_NAME..' could not be updated: '..setErr, mtError, mbOK)
+		return false
+	end
+	luaScript.Text = newText
+	return true
+end
+
 --Update config strings
 local function updateConfig()
 	DDLEditor.configFile.Text = [[]] --Reset strings to build config file anew, removes any redundant lines
@@ -348,9 +361,10 @@ end
 local function DDLEditor_add()
 	local itemName = queryName()
 	if itemName ~= nil then
-		--Add empty Dropdown list to Lua script
-		addToLuaScript(DDLEditor.Prefix..itemName..' = [[]]',true,2)
-		DDLEditor_refresh()
+		--Add empty Dropdown list definition to the shared definitions block
+		if addDefinitions({DDLEditor.Prefix..itemName..' = [[]]'}) then
+			DDLEditor_refresh()
+		end
 	end
 end
 
@@ -389,6 +403,13 @@ local function DDLEditor_save()
 	--Saving Lua script---
 	local luaScript = getLuaScript()
 	if luaScript == nil then return false end
+	--Refuses to modify the script when the definitions block markers are corrupted
+	local verified, markerErr = markedBlock.verify(luaScript.Text, DEFS_BLOCK_NAME)
+	if verified == nil and markerErr ~= 'not-found' then
+		messageDialog('Definitions block '..DEFS_BLOCK_NAME..' markers are invalid: '..markerErr, mtError, mbOK)
+		return false
+	end
+	local missing = {}
 	for i=3,1,-1 do
 		--Find old string in Lua script and replace with new string if found.
 		if string.find(luaScript.Text,findPattern[i]) ~= nil then
@@ -397,12 +418,14 @@ local function DDLEditor_save()
 
 			luaScript.Text = string.gsub(luaScript.Text,findPattern[i],replacePattern[i],1)
 		else
-			--Adds new strings to Lua script if no old strings found, only if new string is not empty.
+			--Collects new strings if no old strings found, only if new string is not empty.
 			if not (i ~= 1 and replacePattern[i] == '') then
-				addToLuaScript(replacePattern[i],true,2)
+				missing[#missing+1] = replacePattern[i]
 			end
 		end
 	end
+	--Writes the missing definitions into the shared definitions block
+	if #missing > 0 and not addDefinitions(missing) then return false end
 	--Refresh if there was no lists previously
 	if DDLEditor.cbDropDownList.ItemIndex == -1 then DDLEditor_refresh() end
 	return true
