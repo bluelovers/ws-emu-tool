@@ -169,13 +169,13 @@ function markedBlock.set(text, name, content)
 	local beginMarker, endMarker = markedBlock.markers(name)
 	if bs ~= nil then
 		return padBefore(text:sub(1, bs - 1), eol)
-			.. beginMarker .. padded(eol, content) .. endMarker
-			.. padAfter(text:sub(ee + 1), eol)
+				.. beginMarker .. padded(eol, content) .. endMarker
+				.. padAfter(text:sub(ee + 1), eol)
 	end
 	if be ~= "not-found" then return nil, be end
 	if content == "" then return text end
 	return padBefore(text, eol)
-		.. beginMarker .. padded(eol, content) .. endMarker .. padAfter("", eol)
+			.. beginMarker .. padded(eol, content) .. endMarker .. padAfter("", eol)
 end
 
 return markedBlock
