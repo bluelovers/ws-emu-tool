@@ -2,6 +2,8 @@
 --Not loaded by init.lua's plugin scan: the DDLEditor.lua entry re-runs this
 --file on every menu click, so the editor always opens with the latest code.
 
+local configPath = dofile(getCheatEngineDir() .. "/autorun/ce-extra/lib-ce/config/config-path.lua")
+
 dofile(getCheatEngineDir() .. "autorun/ce-extra/lib-ce/LuaScript.lua")
 
 local markedBlock = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/marked-block.lua")
@@ -25,6 +27,10 @@ local OPTIONS_FIND_PATTERN = '%s*=%s*%{.-%}%s*'
 local SHARED_BLOCK_NAME = 'DDLEditor-SHARED'
 local SHARED_CALLS_BLOCK_NAME = 'DDLEditor-SHARED-CALLS'
 local DEFS_BLOCK_NAME = 'DDLEditor-DEFS'
+
+--Legacy compatibility: existing DDLEditor.cfg is located at the autorun root, so this path stays unchanged;
+--add future config files via configPath.getConfigPath with a scopeName
+local CONFIG_FILE_PATH = configPath.getCheatEngineAutorunPath('DDLEditor.cfg')
 
 --Library Functions--------------------------------------------------------------------------------
 
@@ -264,7 +270,7 @@ end
 
 --Load config file
 local function loadConfig()
-	local loadResult = DDLEditor.configFile.loadFromFile(getCheatEngineDir() .. [[\autorun\DDLEditor.cfg]])
+	local loadResult = DDLEditor.configFile.loadFromFile(CONFIG_FILE_PATH)
 	if loadResult then
 		local readOutputLog = DDLEditor.configFile.Text:match("DDLEditor%.OutputLog%s*=%s*(%a*)")
 		local readPrefix = DDLEditor.configFile.Text:match("DDLEditor%.Prefix%s*=%s*(%S*)") .. "_"
@@ -284,7 +290,7 @@ end
 --Save config strings to file
 local function saveConfig()
 	updateConfig()
-	return DDLEditor.configFile.saveToFile(getCheatEngineDir() .. [[\autorun\DDLEditor.cfg]])
+	return DDLEditor.configFile.saveToFile(CONFIG_FILE_PATH)
 end
 
 --Bold save button

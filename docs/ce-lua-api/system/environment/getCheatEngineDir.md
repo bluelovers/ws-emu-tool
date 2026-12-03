@@ -8,7 +8,8 @@
 getCheatEngineDir(): string
 ```
 
-回傳 Cheat Engine 所在資料夾（`CE_LUA_Documentation.md:653`）。
+回傳 Cheat Engine 所在資料夾（`CE_LUA_Documentation.md:653`），回傳值結尾包含路徑分隔符（如 `C:\Program Files\Cheat Engine\`）。
+不需自行補分隔符即可正常串接。
 
 ## 專案用法
 
