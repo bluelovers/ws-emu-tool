@@ -105,3 +105,12 @@ dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/marked-block.lua")
 `test/scripts/` 內放置可執行的 **Node.js 腳本**，用於測試、驗證或輔助開發流程。
 
 可使用 `node --run ci:build` 執行
+
+## test/cache 目錄
+
+`test/cache/` 內放置供查證與比對用的 **唯讀快取檔**；為外部來源的落地副本，不得手動改寫內容，需更新時重新取得來源。
+
+| 檔案 | 說明 |
+| :--- | :--- |
+| `test/cache/celua.txt` | Cheat Engine 官方「List of CE specific functions and variables」文件快取，記載 CE Lua API（全域函式、變數）的簽章與用途，作為 API 是否存在的查證依據。 |
+| `test/cache/lua-fn-ce.json` | CE Lua API 名稱清單（`ceApi` 陣列），供腳本比對代碼中引用的 CE API 是否屬於已知集合。 |
