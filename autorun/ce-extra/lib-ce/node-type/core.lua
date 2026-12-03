@@ -14,6 +14,11 @@
 --             "flags"（集合字串，裸名自動補方括號）；其餘 kind 原樣通過。
 -- spec 以 xml 名為鍵、值為 CE Lua 側的值；讀、寫與建立共用同一份定義。
 -- form 只描述 CT 結構（供序列化／解析取用），不影響 record 側讀寫。
+--
+-- 登錄範圍：節點定義與 fields 的 values（如 elem-attrs 旗標名）皆取自已知樣本，
+-- 只代表「已知節點」與「已知值」，不代表不存在其他節點或其他值。
+-- 對應關係：僅已知 xml 時，lua 欄位屬推測（如 MemoryRecord 的 attr 系列），實作時需註解說明
+-- 實際屬性名需以 CE record 實測為準。
 
 -- 依賴 record-path 的 rp_prop / rp_get_al；呼叫端未先載入時自行補載。
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])

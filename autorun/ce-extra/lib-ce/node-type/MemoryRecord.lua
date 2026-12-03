@@ -6,12 +6,18 @@ dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/core.lua]])
 NT_TYPES.MemoryRecord = {
 	fields = {
 		{ xml = "Description", lua = "Description", kind = "string", form = "elem" },
-		{ xml = "Options", lua = "Options", kind = "flags", form = "elem-attrs" },
 		{ xml = "GroupHeader", lua = "IsGroupHeader", kind = "boolean", form = "elem" },
-		{ xml = "NoCheckbox", lua = "NoCheckbox", kind = "boolean", form = "attr" },
 		{ xml = "VariableType", lua = "VarType", kind = "string", form = "elem" },
 		{ xml = "ShowAsHex", lua = "ShowAsHex", kind = "boolean", form = "elem" },
 		{ xml = "ShowAsSigned", lua = "ShowAsSigned", kind = "boolean", form = "elem" },
 		{ xml = "Address", lua = "Address", kind = "string", form = "elem" },
+		-- Options
+		{ xml = "Options", lua = "Options", kind = "flags", form = "elem-attrs",
+			values = { "moHideChildren", "moRecursiveSetValue", "moManualExpandCollapse",
+				"moActivateChildrenAsWell", "moDeactivateChildrenAsWell", "moAllowManualCollapseAndExpand" } },
+		-- MemoryRecord 的 attr 系列 目前僅已知 xml，lua 欄位屬推測
+		{ xml = "NoCheckbox", lua = "NoCheckbox", kind = "boolean", form = "attr" },
+		{ xml = "ValueOnActivate", lua = "ValueOnActivate", kind = "string", form = "attr" },
+		{ xml = "RestoreOnDeactivate", lua = "RestoreOnDeactivate", kind = "boolean", form = "attr" },
 	},
 }
