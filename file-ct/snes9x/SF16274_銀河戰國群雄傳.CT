@@ -370,17 +370,17 @@
             </CheatEntry>
           </CheatEntries>
         </CheatEntry>
-        <CheatEntry>
+        <CheatEntry NoCheckbox="1">
           <ID>552</ID>
           <Description>"其他角色"</Description>
-          <Options moManualExpandCollapse="1"/>
+          <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
-            <CheatEntry>
+            <CheatEntry NoCheckbox="1">
               <ID>1442</ID>
               <Description>"001-010"</Description>
-              <Options moHideChildren="1" moManualExpandCollapse="1"/>
+              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -1525,10 +1525,10 @@
                 </CheatEntry>
               </CheatEntries>
             </CheatEntry>
-            <CheatEntry>
+            <CheatEntry NoCheckbox="1">
               <ID>1583</ID>
               <Description>"011-020"</Description>
-              <Options moHideChildren="1" moManualExpandCollapse="1"/>
+              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -2673,10 +2673,10 @@
                 </CheatEntry>
               </CheatEntries>
             </CheatEntry>
-            <CheatEntry>
+            <CheatEntry NoCheckbox="1">
               <ID>1724</ID>
               <Description>"021-030"</Description>
-              <Options moManualExpandCollapse="1"/>
+              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -3821,10 +3821,10 @@
                 </CheatEntry>
               </CheatEntries>
             </CheatEntry>
-            <CheatEntry>
+            <CheatEntry NoCheckbox="1">
               <ID>1865</ID>
               <Description>"031-040"</Description>
-              <Options moManualExpandCollapse="1"/>
+              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -4969,10 +4969,10 @@
                 </CheatEntry>
               </CheatEntries>
             </CheatEntry>
-            <CheatEntry>
+            <CheatEntry NoCheckbox="1">
               <ID>2006</ID>
               <Description>"041-050"</Description>
-              <Options moManualExpandCollapse="1"/>
+              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -6117,10 +6117,10 @@
                 </CheatEntry>
               </CheatEntries>
             </CheatEntry>
-            <CheatEntry>
+            <CheatEntry NoCheckbox="1">
               <ID>2147</ID>
               <Description>"051-060"</Description>
-              <Options moManualExpandCollapse="1"/>
+              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -7277,7 +7277,7 @@
       <CheatEntries>
         <CheatEntry>
           <ID>75</ID>
-          <Description>"紅 001"</Description>
+          <Description>"出場 000"</Description>
           <Options moManualExpandCollapse="1"/>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
@@ -7310,7 +7310,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>87</ID>
-          <Description>"大五丈軍 蒲生"</Description>
+          <Description>"出場 N1"</Description>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
@@ -7324,7 +7324,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>79</ID>
-          <Description>"南京樓軍 項焉"</Description>
+          <Description>"出場 N2"</Description>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
@@ -7338,7 +7338,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>84</ID>
-          <Description>"南京樓軍 項武"</Description>
+          <Description>"出場 N3"</Description>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
@@ -7352,7 +7352,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>51</ID>
-          <Description>"南天連合軍 雷神"</Description>
+          <Description>"出場 N4"</Description>
           <Options moManualExpandCollapse="1"/>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
@@ -7452,7 +7452,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>47</ID>
-          <Description>"練軍 蹄庖"</Description>
+          <Description>"出場 N5"</Description>
           <Options moManualExpandCollapse="1"/>
           <GroupHeader>1</GroupHeader>
           <Address/>
@@ -7473,7 +7473,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>99</ID>
-          <Description>"藍N"</Description>
+          <Description>"出場 N6"</Description>
           <GroupHeader>1</GroupHeader>
           <Address/>
           <CheatEntries>
@@ -7626,6 +7626,7 @@
     <CheatEntry>
       <ID>547</ID>
       <Description>"要塞 (如果鎖住血量，即使被一擊斃殺，也能活下來，並且得不到擊殺經驗值)"</Description>
+      <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
       <GroupHeader>1</GroupHeader>
       <Address>0</Address>
       <CheatEntries>
@@ -7646,7 +7647,7 @@
     <CheatEntry>
       <ID>71</ID>
       <Description>"顯示用"</Description>
-      <Options moManualExpandCollapse="1"/>
+      <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
       <GroupHeader>1</GroupHeader>
       <Address>0</Address>
       <CheatEntries>
