@@ -9,6 +9,10 @@ local GROUP_SIZE = 10
 local DEFAULT_COUNT = 60
 -- 模板角色編號：結構取自 [root > 000]。
 local TEMPLATE_INDEX = "000"
+-- 區段群組設定值來源：此群組存在時，其設定供其他區段群組繼承。
+local GROUP_SRC_DESC = "001-010"
+-- 群組標頭類 record（區段群組／其他角色／角色）寫入時的最小選項。
+local GROUP_MIN_OPTION = "moManualExpandCollapse"
 
 -- 角色結構產生邏輯。
 --
@@ -29,10 +33,13 @@ local TEMPLATE_INDEX = "000"
 --      的多餘欄位；000、其他角色節點、非數字命名的既有記錄一律保留。
 --   5. 退役以刪除父記錄完成，子層一併移除；被退役記錄的 record ID 會改變
 --      （依附舊 ID 的熱鍵／外部引用會失效）。
---   6. 模板欄位的選項設定隨欄位寫入：record Options（如 moManualExpandCollapse）
+--   6. 群組類設定值：其他角色保留自身設定；區段群組以 "001-010"（存在時）
+--      為設定值來源，其餘群組繼承之，無來源時保留自身設定；
+--      群組標頭類 record 寫入時至少含 moManualExpandCollapse。
+--   7. 模板欄位的選項設定隨欄位寫入：record Options（如 moManualExpandCollapse）
 --      一併寫入；DropDownList 節點（項目清單及其選項）在欄位同步後補寫，
 --      失敗只計入 errors 且欄位保留，不中斷後續同步。
---   7. 回傳字串含收尾驗證（groups/characters/fields 實際值/預期值）與建立、
+--   8. 回傳字串含收尾驗證（groups/characters/fields 實際值/預期值）與建立、
 --      更新、錯誤計數。
 function snes_build_char_structure(opts)
 	opts = opts or {}
@@ -86,6 +93,7 @@ function snes_build_char_structure(opts)
 	local names, max_idx = {}, 0
 	local char_entries, group_entries = {}, {}
 	local exist_chars, exist_groups = {}, {}
+	local group_src_set, group_src_opts = false, nil
 	each_record(function(rec)
 		if not rp_is_under(rec, root_id) then return end
 		local desc = tostring(rp_prop(rec, "Description") or "")
@@ -105,6 +113,11 @@ function snes_build_char_structure(opts)
 				local e = { rec = rec, g_from = tonumber(g_from) }
 				group_entries[#group_entries + 1] = e
 				if exist_groups[e.g_from] == nil then exist_groups[e.g_from] = e end
+				-- 001-010 為其他區段群組的設定值來源，收割其原始設定。
+				if desc == GROUP_SRC_DESC then
+					group_src_set = true
+					group_src_opts = rp_prop(rec, "Options")
+				end
 			end
 		end
 	end)
@@ -153,18 +166,15 @@ function snes_build_char_structure(opts)
 		if not e.keep then stale[#stale + 1] = e.rec end
 	end
 
-	-- 群組／角色節點共用 spec：群組標頭 + 手動展開收合（CT 的 Options 屬性）。
+	-- 角色節點 spec：群組標頭 + 手動展開收合（CT 的 Options 屬性）。
 	local function header_spec(desc)
-		return { Description = desc, GroupHeader = true, Options = "moManualExpandCollapse" }
+		return { Description = desc, GroupHeader = true, Options = GROUP_MIN_OPTION }
 	end
 
-	-- [root > 其他角色] 節點：既有則沿用，否則建立（群組標頭）。
-	local others_rec
-	local others = find_records({ re = rp_plain_pattern("其他角色"), parentId = root_id })
-	if others.success and others.total > 0 then
-		others_rec = others.records[1]
-	else
-		others_rec = nt_create("MemoryRecord", header_spec("其他角色"), root)
+	-- 群組類 spec（區段群組／其他角色）：群組標頭 + 既有設定併入保留，
+	-- 一律至少含 moManualExpandCollapse。
+	local function group_spec(desc, opts)
+		return { Description = desc, GroupHeader = true, Options = opt_merge(opts, GROUP_MIN_OPTION) }
 	end
 
 	local exp_fields = count * (#template_fields - skipped)
@@ -202,6 +212,19 @@ function snes_build_char_structure(opts)
 			record_error(e)
 		end
 		return ok
+	end
+
+	-- [root > 其他角色] 節點：既有則保留其設定值原位更新，否則建立（群組標頭）。
+	local others_rec
+	local others = find_records({ re = rp_plain_pattern("其他角色"), parentId = root_id })
+	if others.success and others.total > 0 then
+		others_rec = others.records[1]
+		local others_opts = rp_prop(others_rec, "Options")
+		try_update(function()
+			nt_write("MemoryRecord", others_rec, group_spec("其他角色", others_opts))
+		end)
+	else
+		others_rec = nt_create("MemoryRecord", group_spec("其他角色", nil), root)
 	end
 
 	-- 確保節點掛在目標父層下（已在位則不動，避免無謂搬移）。
@@ -288,16 +311,23 @@ function snes_build_char_structure(opts)
 		local g_to = math.min(g * GROUP_SIZE, count)
 		local g_desc = string.format("%03d-%03d", g_from, g_to)
 		local ge = exist_groups[g_from]
+		-- 設定值：001-010 存在時各群組繼承其設定，否則沿用群組自身既有設定。
+		local g_opts
+		if group_src_set then
+			g_opts = group_src_opts
+		elseif ge ~= nil then
+			g_opts = rp_prop(ge.rec, "Options")
+		end
 		local g_rec
 		if ge ~= nil then
 			g_rec = ge.rec
 			try_update(function()
-				nt_write("MemoryRecord", g_rec, header_spec(g_desc))
+				nt_write("MemoryRecord", g_rec, group_spec(g_desc, g_opts))
 				ensure_parent(g_rec, others_rec)
 			end)
 		else
 			try_create(function()
-				g_rec = nt_create("MemoryRecord", header_spec(g_desc), others_rec)
+				g_rec = nt_create("MemoryRecord", group_spec(g_desc, g_opts), others_rec)
 			end)
 		end
 
