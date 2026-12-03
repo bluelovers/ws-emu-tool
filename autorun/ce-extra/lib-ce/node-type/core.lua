@@ -5,7 +5,8 @@
 --             內容以 spec 的 text 鍵讀寫。
 --   element  本節點元素名稱（CT 標籤名），如 MemoryRecord = CheatEntry、
 --            DropDownList = DropDownList；供序列化／解析取用。
---   fields    選項／欄位定義：xml = CT 名稱，lua = record 屬性名，kind = 寫入型別，
+--   fields    選項／欄位定義：xml = CT 名稱，lua = record 屬性名（nil 或省略時以 xml 代替，
+--             用於尚未確認 Lua 側屬性名的欄位），kind = 寫入型別，
 --             form = CT 呈現形式，必須明示：
 --               "attr"       節點元素上的屬性（如 <CheatEntry NoCheckbox="1">）
 --               "elem"       節點的子元素，值在文字內容（如 <Description>…</Description>）
@@ -72,7 +73,7 @@ function nt_read(tag, rec)
 		spec.text = text
 	end
 	for _, field in ipairs(def.fields or {}) do
-		local v = rp_prop(rec, field.lua)
+		local v = rp_prop(rec, field.lua or field.xml)
 		if v ~= nil then spec[field.xml] = v end
 	end
 	return spec
@@ -97,7 +98,7 @@ function nt_write(tag, rec, spec)
 			else
 				v = encode(field.kind, v)
 			end
-			rec[field.lua] = v
+			rec[field.lua or field.xml] = v
 		end
 	end
 end

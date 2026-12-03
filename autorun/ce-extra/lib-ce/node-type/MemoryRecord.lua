@@ -30,9 +30,9 @@ NT_TYPES.MemoryRecord = {
 				"moAlwaysHideChildren",
 			}
 		},
-		-- MemoryRecord 的 attr 系列：CE Lua 文件未收錄，lua 欄位屬推測
-		{ xml = "NoCheckbox",          lua = "NoCheckbox",          kind = "boolean", form = "attr" },
-		{ xml = "ValueOnActivate",     lua = "ValueOnActivate",     kind = "string",  form = "attr" },
-		{ xml = "RestoreOnDeactivate", lua = "RestoreOnDeactivate", kind = "boolean", form = "attr" },
+		-- MemoryRecord 的 attr 系列：CE Lua 文件未收錄，lua 以 nil 表示未確認（讀寫以 xml 代替）
+		{ xml = "NoCheckbox",          lua = nil, kind = "boolean", form = "attr" },
+		{ xml = "ValueOnActivate",     lua = nil, kind = "string",  form = "attr" },
+		{ xml = "RestoreOnDeactivate", lua = nil, kind = "boolean", form = "attr" },
 	},
 }
