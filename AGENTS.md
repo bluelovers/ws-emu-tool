@@ -29,6 +29,15 @@
 
 適用於所有新增模組（`lib/`、`lib-ce/`、各目錄的 `*-tools.lua`），參考 `autorun/ce-extra/lib/syntax/enum.lua`。
 
+## 模組表變數命名：與引用端一致
+
+以 `local M = {}` + `function M.xxx()` 形式撰寫模組時，模組表變數名稱必須與外部引用該模組時所用的變數名稱一致，不得使用不具識別性、徒增雜訊的 `M`。
+
+- 使用端範例：`local configPath = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib-ce/config/config-path.lua")`
+- 定義端即應寫為 `local configPath = {}` / `function configPath.get...()`，而非 `local M = {}` / `function M.get...()`。
+- 理由：`M` 無語意，全文搜尋時無法辨識所屬模組，且定義端與使用端名稱不一致，增加對照成本。
+- 多個使用端命名不一致時，以語意最明確者為準，並同步修正其餘使用端。
+
 ## Enum 的目的：區分語意與領域
 
 Enum 不是為了集中字串，而是為了**標示一個字串所屬的語意與領域**；判斷是否該用 enum，先看它屬不屬於同一個領域。
