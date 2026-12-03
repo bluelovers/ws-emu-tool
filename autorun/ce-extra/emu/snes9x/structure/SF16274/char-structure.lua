@@ -13,24 +13,28 @@ local TEMPLATE_INDEX = "000"
 
 -- 角色結構產生邏輯。
 --
---   opts.count      重建範圍 001..count；缺省取既有最大編號，再缺省 60。
---                   給定值小於既有編號時，超出範圍的角色會隨舊結構一併移除。
+--   opts.count      建置範圍 001..count；缺省取既有最大編號，再缺省 60。
+--                   給定值小於既有編號時，超出範圍的角色會被退役移除。
 --   opts.root_desc  根分組描述，缺省 "角色 +50"。
 --
--- 重建規則：
+-- 建置與更新規則：
 --   1. 結構：[root > 000] 的模板欄位 → [root > 其他角色 > 區段群組 > 角色]，
 --      每 GROUP_SIZE 個角色一組（001-010、011-020…）；
 --      角色欄位位址 = 模板欄位位址 + 編號 × CHAR_STRIDE。
---   2. 名稱先收割後重建：既有 "001 xxx" 保留全名，同編號具名者優先；
+--   2. 名稱先收割後套用：既有 "001 xxx" 保留全名，同編號具名者優先；
 --      沒有既有名稱的維持純三位數編號。
---   3. 只退役 root 子樹內的三位數編號角色與區段群組；000、其他角色節點、
---      非數字命名的既有記錄一律保留。
---   4. 退役以刪除父記錄完成，子層一併移除；受管記錄的 record ID 會改變
+--   3. 節點已存在時原位更新：區段群組、角色與模板欄位依編號／描述對應，
+--      以編輯方式寫入描述、位址與選項，不刪除重建，record ID 與熱鍵等
+--      引用得以保留；既有欄位維持原顯示位置，新增欄位接在末尾。
+--   4. 只退役超出範圍的角色、非預期區段群組、落選的重複編號與模板沒有
+--      的多餘欄位；000、其他角色節點、非數字命名的既有記錄一律保留。
+--   5. 退役以刪除父記錄完成，子層一併移除；被退役記錄的 record ID 會改變
 --      （依附舊 ID 的熱鍵／外部引用會失效）。
---   5. 模板欄位的選項設定隨欄位複製：record Options（如 moManualExpandCollapse）
---      隨欄位建立一併寫入；DropDownList 節點（項目清單及其選項）在欄位掛入後
---      補寫，失敗只計入 errors 且欄位保留，不中斷後續重建。
---   6. 回傳字串含收尾驗證（groups/characters/fields 實際值/預期值）與錯誤計數。
+--   6. 模板欄位的選項設定隨欄位寫入：record Options（如 moManualExpandCollapse）
+--      一併寫入；DropDownList 節點（項目清單及其選項）在欄位同步後補寫，
+--      失敗只計入 errors 且欄位保留，不中斷後續同步。
+--   7. 回傳字串含收尾驗證（groups/characters/fields 實際值/預期值）與建立、
+--      更新、錯誤計數。
 function snes_build_char_structure(opts)
 	opts = opts or {}
 	local root_desc = opts.root_desc or "角色 +50"
@@ -78,20 +82,31 @@ function snes_build_char_structure(opts)
 		return idx and tonumber(idx) or nil
 	end
 
-	-- 收割：既有角色名稱（同編號具名者優先）與待退役記錄；000 不納入。
-	local names, max_idx, stale = {}, 0, {}
+	-- 收割：既有角色與區段群組（同編號具名者優先）；000 不納入。
+	-- entry 為收割條目，keep 待重建範圍確定後標記（保留者原位更新）。
+	local names, max_idx = {}, 0
+	local char_entries, group_entries = {}, {}
+	local exist_chars, exist_groups = {}, {}
 	each_record(function(rec)
+		if not rp_is_under(rec, root_id) then return end
 		local desc = tostring(rp_prop(rec, "Description") or "")
 		local idx = char_index(desc)
-		if idx ~= nil and idx > 0 and rp_is_under(rec, root_id) then
+		if idx ~= nil and idx > 0 then
+			local e = { rec = rec }
+			char_entries[#char_entries + 1] = e
 			local prev = names[idx]
 			if prev == nil or (prev:match("^%d%d%d$") and not desc:match("^%d%d%d$")) then
 				names[idx] = desc
+				exist_chars[idx] = e
 			end
 			if idx > max_idx then max_idx = idx end
-			stale[#stale + 1] = rec
-		elseif desc:match("^%d%d%d%-%d%d%d$") and rp_is_under(rec, root_id) then
-			stale[#stale + 1] = rec
+		else
+			local g_from = desc:match("^(%d%d%d)%-%d%d%d$")
+			if g_from ~= nil then
+				local e = { rec = rec, g_from = tonumber(g_from) }
+				group_entries[#group_entries + 1] = e
+				if exist_groups[e.g_from] == nil then exist_groups[e.g_from] = e end
+			end
 		end
 	end)
 
@@ -101,9 +116,10 @@ function snes_build_char_structure(opts)
 	if count == nil or count ~= math.floor(count) or not (count > 0) then
 		error("opts.count must be a positive integer", 2)
 	end
+	local groups = math.ceil(count / GROUP_SIZE)
 
 	-- 模板欄位（保持顯示順序）：spec 為 MemoryRecord 節點設定，另取 base 相對
-	-- 位址與 DropDownList 節點；位址不符 base 格式者計入 skipped（不重建），
+	-- 位址與 DropDownList 節點；位址不符 base 格式者計入 skipped（不同步），
 	-- 模板無下拉項目時 ddl 為 nil（不寫入）。
 	local base = snes_base_address()
 	local template_fields, skipped = {}, 0
@@ -122,7 +138,186 @@ function snes_build_char_structure(opts)
 		}
 	end
 
-	-- 退役：只刪待退役集合中最上層者，其子層隨父記錄一併移除。
+	-- 保留判定：範圍內勝出角色與預期區段群組原位更新，其餘列入退役。
+	for idx, e in pairs(exist_chars) do
+		e.keep = idx <= count
+	end
+	for g = 1, groups do
+		local ge = exist_groups[(g - 1) * GROUP_SIZE + 1]
+		if ge ~= nil then ge.keep = true end
+	end
+	local stale = {}
+	for _, e in ipairs(char_entries) do
+		if not e.keep then stale[#stale + 1] = e.rec end
+	end
+	for _, e in ipairs(group_entries) do
+		if not e.keep then stale[#stale + 1] = e.rec end
+	end
+
+	-- 群組／角色節點共用 spec：群組標頭 + 手動展開收合（CT 的 Options 屬性）。
+	local function header_spec(desc)
+		return { Description = desc, GroupHeader = true, Options = "moManualExpandCollapse" }
+	end
+
+	-- [root > 其他角色] 節點：既有則沿用，否則建立（群組標頭）。
+	local others_rec
+	local others = find_records({ re = rp_plain_pattern("其他角色"), parentId = root_id })
+	if others.success and others.total > 0 then
+		others_rec = others.records[1]
+	else
+		others_rec = nt_create("MemoryRecord", header_spec("其他角色"), root)
+	end
+
+	local exp_fields = count * (#template_fields - skipped)
+	local created, updated, err, first_err = 0, 0, 0, nil
+
+	local function record_error(e)
+		err = err + 1
+		if first_err == nil then first_err = tostring(e) end
+	end
+
+	local function try_create(fn)
+		local ok, e = pcall(fn)
+		if ok then
+			created = created + 1
+		else
+			record_error(e)
+		end
+		return ok
+	end
+
+	local function try_update(fn)
+		local ok, e = pcall(fn)
+		if ok then
+			updated = updated + 1
+		else
+			record_error(e)
+		end
+		return ok
+	end
+
+	-- 確保節點掛在目標父層下（已在位則不動，避免無謂搬移）。
+	local function ensure_parent(rec, parent)
+		if parent == nil then return end
+		local cur = rp_prop(rec, "Parent")
+		if cur == parent then return end
+		local cid, pid = rp_rec_id(cur), rp_rec_id(parent)
+		if cid ~= nil and cid == pid then return end
+		rec:appendToEntry(parent)
+	end
+
+	-- 子記錄清單：以 Count/Child[] 直取，不依賴 record ID。
+	local function child_list(rec)
+		local out = {}
+		local okC, n = pcall(function() return rec.Count end)
+		if not okC or type(n) ~= "number" or n <= 0 then return out end
+		local ok0, ch0 = pcall(function() return rec.Child[0] end)
+		local base = (ok0 and ch0 ~= nil) and 0 or 1
+		for i = base, base + n - 1 do
+			local ok, ch = pcall(function() return rec.Child[i] end)
+			if ok and ch then out[#out + 1] = ch end
+		end
+		return out
+	end
+
+	-- 欄位 spec：位址改為本角色計算值，Options 之後補寫。
+	local function field_spec(f, idx)
+		local fspec = {}
+		for k, v in pairs(f.spec) do fspec[k] = v end
+		fspec.Description = tostring(f.spec.Description or "")
+		fspec.Options = nil
+		fspec.Address = snes_offset_address(f.offset + idx * CHAR_STRIDE)
+		return fspec
+	end
+
+	-- 補寫模板的選項設定（record Options / DropDownList 節點）：欄位已在位，
+	-- 失敗只計錯不回滾。
+	local function apply_field_options(fr, f)
+		local okO, eO = pcall(function()
+			if type(f.spec.Options) == "string" and f.spec.Options ~= "" and f.spec.Options ~= "[]" then
+				fr.Options = f.spec.Options
+			end
+			if f.ddl ~= nil then nt_write("DropDownList", fr, f.ddl) end
+		end)
+		if not okO then record_error(eO) end
+	end
+
+	-- 欄位同步：同描述既有欄位原位更新，缺者建立，模板沒有的多餘欄位列入退役。
+	local function sync_fields(c_rec, idx)
+		local by_desc = {}
+		for _, ch in ipairs(child_list(c_rec)) do
+			local d = tostring(rp_prop(ch, "Description") or "")
+			local bucket = by_desc[d]
+			if bucket == nil then bucket = {}; by_desc[d] = bucket end
+			bucket[#bucket + 1] = ch
+		end
+		for _, f in ipairs(template_fields) do
+			if f.offset ~= nil then
+				local bucket = by_desc[tostring(f.spec.Description or "")]
+				local fr = bucket and table.remove(bucket, 1)
+				local fspec = field_spec(f, idx)
+				if fr ~= nil then
+					try_update(function()
+						nt_write("MemoryRecord", fr, fspec)
+						apply_field_options(fr, f)
+					end)
+				else
+					try_create(function()
+						local rec = nt_create("MemoryRecord", fspec, c_rec)
+						apply_field_options(rec, f)
+					end)
+				end
+			end
+		end
+		for _, bucket in pairs(by_desc) do
+			for _, ch in ipairs(bucket) do stale[#stale + 1] = ch end
+		end
+	end
+
+	-- 節點同步：區段群組 → 角色（收割到的名稱）→ 模板欄位（位址 + 編號 × CHAR_STRIDE）。
+	for g = 1, groups do
+		local g_from = (g - 1) * GROUP_SIZE + 1
+		local g_to = math.min(g * GROUP_SIZE, count)
+		local g_desc = string.format("%03d-%03d", g_from, g_to)
+		local ge = exist_groups[g_from]
+		local g_rec
+		if ge ~= nil then
+			g_rec = ge.rec
+			try_update(function()
+				nt_write("MemoryRecord", g_rec, header_spec(g_desc))
+				ensure_parent(g_rec, others_rec)
+			end)
+		else
+			try_create(function()
+				g_rec = nt_create("MemoryRecord", header_spec(g_desc), others_rec)
+			end)
+		end
+
+		for idx = g_from, g_to do
+			local desc = names[idx] or string.format("%03d", idx)
+			local ce = exist_chars[idx]
+			local c_rec
+			if ce ~= nil then
+				c_rec = ce.rec
+				try_update(function()
+					nt_write("MemoryRecord", c_rec, header_spec(desc))
+					ensure_parent(c_rec, g_rec)
+				end)
+			elseif g_rec ~= nil then
+				try_create(function()
+					c_rec = nt_create("MemoryRecord", header_spec(desc), g_rec)
+				end)
+			end
+
+			if c_rec ~= nil then
+				local okS, eS = pcall(sync_fields, c_rec, idx)
+				if not okS then record_error(eS) end
+			end
+		end
+	end
+
+	-- 退役：只刪退役集合中最上層者，其子層隨父記錄一併移除
+	--（含欄位同步過程加入的多餘欄位）。
 	local stale_ids = {}
 	for _, r in ipairs(stale) do
 		local id = rp_prop(r, "ID")
@@ -150,85 +345,6 @@ function snes_build_char_structure(opts)
 		end
 	end
 
-	-- 群組／角色節點共用 spec：群組標頭 + 手動展開收合（CT 的 Options 屬性）。
-	local function header_spec(desc)
-		return { Description = desc, GroupHeader = true, Options = "moManualExpandCollapse" }
-	end
-
-	-- [root > 其他角色] 節點：既有則沿用，否則建立（群組標頭）。
-	local others_rec
-	local others = find_records({ re = rp_plain_pattern("其他角色"), parentId = root_id })
-	if others.success and others.total > 0 then
-		others_rec = others.records[1]
-	else
-		others_rec = nt_create("MemoryRecord", header_spec("其他角色"), root)
-	end
-
-	-- 重建：區段群組 → 角色（收割到的名稱）→ 模板欄位（位址 + 編號 × CHAR_STRIDE）。
-	local groups = math.ceil(count / GROUP_SIZE)
-	local exp_fields = count * (#template_fields - skipped)
-	local created, err, first_err = 0, 0, nil
-
-	local function try_create(fn)
-		local ok, e = pcall(fn)
-		if ok then
-			created = created + 1
-		else
-			err = err + 1
-			if first_err == nil then first_err = tostring(e) end
-		end
-		return ok
-	end
-
-	for g = 1, groups do
-		local g_from = (g - 1) * GROUP_SIZE + 1
-		local g_to = math.min(g * GROUP_SIZE, count)
-		local g_rec
-		try_create(function()
-			g_rec = nt_create("MemoryRecord",
-				header_spec(string.format("%03d-%03d", g_from, g_to)), others_rec)
-		end)
-
-		for idx = g_from, g_to do
-			local c_rec
-			if g_rec ~= nil then
-				local desc = names[idx] or string.format("%03d", idx)
-				try_create(function()
-					c_rec = nt_create("MemoryRecord", header_spec(desc), g_rec)
-				end)
-			end
-
-			if c_rec ~= nil then
-				for _, f in ipairs(template_fields) do
-					if f.offset ~= nil then
-						try_create(function()
-							-- 欄位 spec：位址改為本角色計算值，Options 掛入後補寫。
-							local fspec = {}
-							for k, v in pairs(f.spec) do fspec[k] = v end
-							fspec.Description = tostring(f.spec.Description or "")
-							fspec.Options = nil
-							fspec.Address = snes_offset_address(f.offset + idx * CHAR_STRIDE)
-							local fr = nt_create("MemoryRecord", fspec, c_rec)
-
-							-- 補寫模板的選項設定（record Options / DropDownList 節點）：
-							-- 欄位已建立，失敗只計錯不回滾，避免半成品欄位脫離群組。
-							local okO, eO = pcall(function()
-								if type(f.spec.Options) == "string" and f.spec.Options ~= "" and f.spec.Options ~= "[]" then
-									fr.Options = f.spec.Options
-								end
-								if f.ddl ~= nil then nt_write("DropDownList", fr, f.ddl) end
-							end)
-							if not okO then
-								err = err + 1
-								if first_err == nil then first_err = tostring(eO) end
-							end
-						end)
-					end
-				end
-			end
-		end
-	end
-
 	-- 收尾驗證：重新清點 root 子樹的區段群組、角色與欄位（驗語意，不只看呼叫成功）。
 	local v_groups, v_chars, v_fields = 0, 0, 0
 	each_record(function(rec)
@@ -246,7 +362,7 @@ function snes_build_char_structure(opts)
 	local err_extra = ""
 	if first_err ~= nil then err_extra = " first_error=" .. first_err end
 	return string.format(
-		"groups=%d/%d characters=%d/%d fields=%d/%d created=%d removed=%d/%d retired=%d skipped=%d errors=%d%s",
+		"groups=%d/%d characters=%d/%d fields=%d/%d created=%d updated=%d removed=%d/%d retired=%d skipped=%d errors=%d%s",
 		v_groups, groups, v_chars, count, v_fields, exp_fields,
-		created, del_ok, #delete_roots, #stale, skipped, err, err_extra)
+		created, updated, del_ok, #delete_roots, #stale, skipped, err, err_extra)
 end
