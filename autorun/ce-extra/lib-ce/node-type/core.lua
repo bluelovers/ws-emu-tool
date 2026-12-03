@@ -3,6 +3,8 @@
 -- 節點定義註冊於 NT_TYPES[tag]，每個節點類型一個檔案：
 --   container （選填）內容載體的 record 屬性；其 .Text 即 CT 元素的文字內容，
 --             內容以 spec 的 text 鍵讀寫。
+--   element  本節點元素名稱（CT 標籤名），如 MemoryRecord = CheatEntry、
+--            DropDownList = DropDownList；供序列化／解析取用。
 --   fields    選項／欄位定義：xml = CT 名稱，lua = record 屬性名，kind = 寫入型別，
 --             form = CT 呈現形式，必須明示：
 --               "attr"       節點元素上的屬性（如 <CheatEntry NoCheckbox="1">）
