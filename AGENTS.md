@@ -29,6 +29,29 @@
 
 適用於所有新增模組（`lib/`、`lib-ce/`、各目錄的 `*-tools.lua`），參考 `autorun/ce-extra/lib/syntax/enum.lua`。
 
+## Enum 的目的：區分語意與領域
+
+Enum 不是為了集中字串，而是為了**標示一個字串所屬的語意與領域**；判斷是否該用 enum，先看它屬不屬於同一個領域。
+
+- **一個 enum 只涵蓋一個領域**：`ENUM_NT_TAGS` 只代表節點 tag，不兼作 record 屬性名，即使兩者字面值相同（如節點 tag `DropDownList` 與 record 屬性 `DropDownList`）。
+- **同名不同領域禁止共用 enum**：字面值相同但語意不同時，不得跨領域替換；不屬於該領域的字面值維持原樣，或另建屬於其領域的 enum。
+- **同一領域的魔術字串應改用 enum 取用**：傳給該領域 API 的字面值（如 `nt_read` / `nt_write` / `rt_ensure` 的 tag）改寫為 `ENUM_NT_TAGS.X`，使拼錯或引用未註冊值在讀取當下拋錯，而非靜默傳 `nil`。
+- **快照語意**：enum 由來源表的鍵自動建立並凍結，事後新增的來源鍵需重新執行建立處才會反映。
+- **唯讀**：enum 不可寫入或就地擴充；需新增成員時改動來源表後重建。
+
+參考 `autorun/ce-extra/lib/syntax/enum.lua` 與 `autorun/ce-extra/lib-ce/node-type/init.lua`。
+
+## 魔術字串的定義管理
+
+魔術字串必須以**常數**或 **enum** 定義管理，禁止在使用處直接散落字面值。
+
+- **單一事實來源**：同一字面值只在定義處出現一次，使用處一律引用常數或 enum 成員；改名只改定義處一行，不會因字面值散落而產生維護風險。
+- **選擇依據**：單一固定值用常數（如 `ROOT_DESC`、`GROUP_SRC_DESC`、`GROUP_MIN_OPTION`）；屬同一領域、需在讀取當下驗證合法性的集合用 enum（如 `ENUM_NT_TAGS`）。
+- **按需抽離**：定義處需被其他檔案引用時，可抽離至獨立檔案（或共用層 `lib/`、`lib-ce/`），由使用端 `dofile` 引入；不得因「定義原本在原檔」而在各處重複宣告。
+- **註解同步**：註解提及該字面值時改為引用常數／enum 名稱（如 `缺省 ROOT_DESC` 而非 `缺省 "角色 +50"`），避免註解與代碼隨改名漂移。
+
+參考 `autorun/ce-extra/emu/snes9x/structure/SF16274/char-structure.lua` 的 `ROOT_DESC` / `OTHERS_DESC`。
+
 ## 決策邏輯與可共用邏輯分離
 
 建立新模組（structure 腳本、共用工具等）時，必須將**決策邏輯**與**可共用邏輯**分離：

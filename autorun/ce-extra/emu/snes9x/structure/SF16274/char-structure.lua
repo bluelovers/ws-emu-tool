@@ -1,7 +1,7 @@
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/SF16274/record-tools.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/init.lua]])
 
--- 角色記錄間距：分組名「角色 +50」= 每角色 0x50 byte（由既有位址反推驗證）。
+-- 角色記錄間距：分組名 ROOT_DESC（每角色 0x50 byte，由既有位址反推驗證）。
 local CHAR_STRIDE = 0x50
 -- 每組角色數。
 local GROUP_SIZE = 10
@@ -13,12 +13,16 @@ local TEMPLATE_INDEX = "000"
 local GROUP_SRC_DESC = "001-010"
 -- 群組標頭類 record（區段群組／其他角色／角色）寫入時的最小選項。
 local GROUP_MIN_OPTION = "moManualExpandCollapse"
+-- 根分組描述：預設 root_desc 與其餘取用處皆引用此常數，改名只動這一行。
+local ROOT_DESC = "角色 0x50"
+-- 「其他角色」節點描述。
+local OTHERS_DESC = "其他角色"
 
 -- 角色結構產生邏輯。
 --
 --   opts.count      建置範圍 001..count；缺省取既有最大編號，再缺省 60。
 --                   給定值小於既有編號時，超出範圍的角色會被退役移除。
---   opts.root_desc  根分組描述，缺省 "角色 +50"。
+--   opts.root_desc  根分組描述，缺省 ROOT_DESC。
 --
 -- 建置與更新規則：
 --   1. 結構：[root > 000] 的模板欄位 → [root > 其他角色 > 區段群組 > 角色]，
@@ -43,7 +47,7 @@ local GROUP_MIN_OPTION = "moManualExpandCollapse"
 --      更新、錯誤計數。
 function snes_build_char_structure(opts)
 	opts = opts or {}
-	local root_desc = opts.root_desc or "角色 +50"
+	local root_desc = opts.root_desc or ROOT_DESC
 	local root = rt_path_get({ { text = root_desc } })
 
 	-- 模板：root 下 ^000 的全部匹配中取非群組描述者（"000"／"000 名稱"）；
@@ -132,13 +136,13 @@ function snes_build_char_structure(opts)
 		error("cannot list template fields: " .. tostring(tf.error), 2)
 	end
 	for _, f in ipairs(tf.records) do
-		local spec = nt_read("MemoryRecord", f)
+		local spec = nt_read(ENUM_NT_TAGS.MemoryRecord, f)
 		local off = rp_offset_of(base, spec.Address)
 		if off == nil then skipped = skipped + 1 end
 		template_fields[#template_fields + 1] = {
 			spec = spec,
 			offset = off,
-			ddl = nt_read("DropDownList", f),
+			ddl = nt_read(ENUM_NT_TAGS.DropDownList, f),
 		}
 	end
 
@@ -172,11 +176,11 @@ function snes_build_char_structure(opts)
 	local c = rt_counter()
 
 	-- [root > 其他角色] 節點：既有則保留其設定值原位更新，否則建立（群組標頭）。
-	local others_res = get_record_by_path({ { text = root_desc }, { text = "其他角色" } })
+	local others_res = get_record_by_path({ { text = root_desc }, { text = OTHERS_DESC } })
 	local others_rec = others_res.success and others_res.record or nil
 	local others_opts = others_rec ~= nil and rp_prop(others_rec, "Options") or nil
-	others_rec = rt_ensure(c, others_rec, "MemoryRecord",
-		group_spec("其他角色", others_opts), root)
+	others_rec = rt_ensure(c, others_rec, ENUM_NT_TAGS.MemoryRecord,
+		group_spec(OTHERS_DESC, others_opts), root)
 
 	-- 欄位 spec：位址改為本角色計算值，Options 之後補寫。
 	local function field_spec(f, idx)
@@ -195,7 +199,7 @@ function snes_build_char_structure(opts)
 			if type(f.spec.Options) == "string" and f.spec.Options ~= "" and f.spec.Options ~= "[]" then
 				fr.Options = f.spec.Options
 			end
-			if f.ddl ~= nil then nt_write("DropDownList", fr, f.ddl) end
+			if f.ddl ~= nil then nt_write(ENUM_NT_TAGS.DropDownList, fr, f.ddl) end
 		end)
 		if not okO then c:fail(eO) end
 	end
@@ -208,7 +212,7 @@ function snes_build_char_structure(opts)
 				plan[#plan + 1] = { spec = field_spec(f, idx), f = f }
 			end
 		end
-		rt_sync_children(c, "MemoryRecord", c_rec, plan, function(rec, item)
+		rt_sync_children(c, ENUM_NT_TAGS.MemoryRecord, c_rec, plan, function(rec, item)
 			apply_field_options(rec, item.f)
 		end)
 	end
@@ -226,13 +230,13 @@ function snes_build_char_structure(opts)
 		elseif ge ~= nil then
 			g_opts = rp_prop(ge.rec, "Options")
 		end
-		local g_rec = rt_ensure(c, ge ~= nil and ge.rec or nil, "MemoryRecord",
+		local g_rec = rt_ensure(c, ge ~= nil and ge.rec or nil, ENUM_NT_TAGS.MemoryRecord,
 			group_spec(g_desc, g_opts), others_rec)
 
 		for idx = g_from, g_to do
 			local desc = names[idx] or string.format("%03d", idx)
 			local ce = exist_chars[idx]
-			local c_rec = rt_ensure(c, ce ~= nil and ce.rec or nil, "MemoryRecord",
+			local c_rec = rt_ensure(c, ce ~= nil and ce.rec or nil, ENUM_NT_TAGS.MemoryRecord,
 				header_spec(desc), g_rec)
 
 			if c_rec ~= nil then
