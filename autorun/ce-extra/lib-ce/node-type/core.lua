@@ -25,6 +25,9 @@
 -- 依賴 record-path 的 rp_prop / rp_get_al；呼叫端未先載入時自行補載。
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
 
+-- 依賴 options 輔助：解析／合併／移除／序列化 flags
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/options.lua]])
+
 NT_TYPES = NT_TYPES or {}
 
 -- 取節點定義；未註冊代表呼叫端傳錯 tag，直接拋錯不靜默。
@@ -92,7 +95,15 @@ function nt_write(tag, rec, spec)
 	end
 	for _, field in ipairs(def.fields or {}) do
 		local v = spec[field.xml]
-		if v ~= nil then rec[field.lua] = encode(field.kind, v) end
+		if v ~= nil then
+			-- flags 寫入時才依欄位 values 排序序列化（排序不發生在解析／合併）。
+			if field.kind == "flags" then
+				v = opt_format(opt_parse(v), field.values)
+			else
+				v = encode(field.kind, v)
+			end
+			rec[field.lua] = v
+		end
 	end
 end
 
