@@ -250,3 +250,4 @@ test-results/.last-run.json
 !__root-core.d.ts
 !__root-core.ts
 DDLEditor.cfg
+.env

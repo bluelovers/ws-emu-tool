@@ -104,3 +104,4 @@ dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/marked-block.lua")
 
 `test/scripts/` 內放置可執行的 **Node.js 腳本**，用於測試、驗證或輔助開發流程。
 
+可使用 `node --run ci:build` 執行

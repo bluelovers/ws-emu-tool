@@ -32,7 +32,7 @@
     "ci:install": "node --run ci:install:pnpm",
     "ci:install:pnpm": "pnpm install --frozen-lockfile && pnpm add --workspace yarn-tool lerna ynpx pnpm typescript ts-node tsx ts-jest jest @bluelovers/jest-config @bluelovers/tsconfig @yarn-tool/require-resolve",
     "ci:install:yarn": "yarn install --frozen-lockfile && yarn add -W yarn-tool lerna ynpx pnpm typescript ts-node tsx ts-jest jest @bluelovers/jest-config @bluelovers/tsconfig @yarn-tool/require-resolve",
-    "ci:build": "echo workspaces ci:build",
+    "ci:build": "tsx test/scripts/lua-fn.ts & tsx test/scripts/ce-env.ts & echo done",
     "lerna:publish": "node --run prepublishOnly:root && lerna publish --no-private && pnpm run postpublishOnly",
     "lerna:publish:yes": "node --run lerna:publish:yes:patch --",
     "lerna:publish:yes:force": "lerna publish --no-private --yes --bump patch --force-publish",
@@ -62,7 +62,9 @@
   },
   "dependencies": {
     "@bluelovers/fs-json": "^1.0.22",
+    "dotenv": "^18.0.10",
     "fast-glob": "^3.3.3",
+    "fs-stat": "^1.0.31",
     "jsonc-handler": "^1.0.3",
     "ts-type": "^3.0.23",
     "tslib": "^2.9.1",

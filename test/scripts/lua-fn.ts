@@ -13,7 +13,7 @@ import { join } from 'upath2';
 import { newJSONC } from 'jsonc-handler';
 import { outputJSON } from '@bluelovers/fs-json';
 import { globStream } from 'fast-glob';
-import { __TEST_CE_EXTRA, __TEST_TEMP } from '../__root';
+import { __TEST_CACHE, __TEST_CE_EXTRA, __TEST_TEMP } from '../__root';
 
 /** Lua 語法關鍵字：`if (x)` 這類寫法不是函數呼叫，收集時須排除 */
 const LUA_KEYWORDS = new Set([
@@ -231,11 +231,11 @@ function splitParamNames(params: string)
 	console.log('files', fileCount, 'defined', defined.length, 'used', usedNames.size, 'locals', localVarNames.size, 'ceApi', ceApi.length);
 
 	await Promise.all([
-		outputJSON(join(__TEST_TEMP, 'lua-fn.json'), {
+		outputJSON(join(__TEST_CACHE, 'lua-fn.json'), {
 			defined,
 			ceApi,
 		}),
-		outputJSON(join(__TEST_TEMP, 'lua-fn-ce.json'), {
+		outputJSON(join(__TEST_CACHE, 'lua-fn-ce.json'), {
 			ceApi,
 		}),
 	]);
