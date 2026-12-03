@@ -17,6 +17,16 @@
 
 新邏輯預設放 `lib/`；只有實際呼叫 Cheat Engine API 時才放入 `lib-ce/`。
 
+## 檔案引用規範
+
+引用檔案時需以 `getCheatEngineDir()` 取得基準路徑，禁止使用絕對路徑或依賴當前工作目錄的相對路徑。
+
+例如
+
+```lua
+dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/marked-block.lua")
+```
+
 ## 執行環境限制
 
 本環境不存在任何可執行 Lua 的執行器；不得嘗試執行、搜尋或探索 Lua 解釋器／執行工具。
