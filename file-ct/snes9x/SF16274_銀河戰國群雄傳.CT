@@ -370,17 +370,17 @@
             </CheatEntry>
           </CheatEntries>
         </CheatEntry>
-        <CheatEntry NoCheckbox="1">
+        <CheatEntry>
           <ID>552</ID>
           <Description>"其他角色"</Description>
           <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
-            <CheatEntry NoCheckbox="1">
+            <CheatEntry>
               <ID>1442</ID>
               <Description>"001-010"</Description>
-              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
+              <Options moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -1525,10 +1525,10 @@
                 </CheatEntry>
               </CheatEntries>
             </CheatEntry>
-            <CheatEntry NoCheckbox="1">
+            <CheatEntry>
               <ID>1583</ID>
               <Description>"011-020"</Description>
-              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
+              <Options moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -2673,10 +2673,10 @@
                 </CheatEntry>
               </CheatEntries>
             </CheatEntry>
-            <CheatEntry NoCheckbox="1">
+            <CheatEntry>
               <ID>1724</ID>
               <Description>"021-030"</Description>
-              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
+              <Options moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -3821,10 +3821,10 @@
                 </CheatEntry>
               </CheatEntries>
             </CheatEntry>
-            <CheatEntry NoCheckbox="1">
+            <CheatEntry>
               <ID>1865</ID>
               <Description>"031-040"</Description>
-              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
+              <Options moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -4969,10 +4969,10 @@
                 </CheatEntry>
               </CheatEntries>
             </CheatEntry>
-            <CheatEntry NoCheckbox="1">
+            <CheatEntry>
               <ID>2006</ID>
               <Description>"041-050"</Description>
-              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
+              <Options moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -6117,10 +6117,10 @@
                 </CheatEntry>
               </CheatEntries>
             </CheatEntry>
-            <CheatEntry NoCheckbox="1">
+            <CheatEntry>
               <ID>2147</ID>
               <Description>"051-060"</Description>
-              <Options moAlwaysHideChildren="1" moManualExpandCollapse="1"/>
+              <Options moManualExpandCollapse="1"/>
               <GroupHeader>1</GroupHeader>
               <CheatEntries>
                 <CheatEntry>
@@ -7309,20 +7309,6 @@
           </CheatEntries>
         </CheatEntry>
         <CheatEntry>
-          <ID>87</ID>
-          <Description>"出場 N1"</Description>
-          <GroupHeader>1</GroupHeader>
-          <Address>0</Address>
-          <CheatEntries>
-            <CheatEntry>
-              <ID>86</ID>
-              <Description>"旗艦 00"</Description>
-              <VariableType>2 Bytes</VariableType>
-              <Address>"snes9x-x64.exe"+412C04+0x7E5D20</Address>
-            </CheatEntry>
-          </CheatEntries>
-        </CheatEntry>
-        <CheatEntry>
           <ID>79</ID>
           <Description>"出場 N2"</Description>
           <GroupHeader>1</GroupHeader>
@@ -7351,6 +7337,33 @@
           </CheatEntries>
         </CheatEntry>
         <CheatEntry>
+          <ID>47</ID>
+          <Description>"出場 N5"</Description>
+          <Options moManualExpandCollapse="1"/>
+          <GroupHeader>1</GroupHeader>
+          <Address/>
+          <CheatEntries>
+            <CheatEntry>
+              <ID>48</ID>
+              <Description>"旗艦 00"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E57E0</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>45</ID>
+              <Description>"No description"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E5800</Address>
+            </CheatEntry>
+          </CheatEntries>
+        </CheatEntry>
+        <CheatEntry>
+          <ID>568</ID>
+          <Description>"艦隊 02"</Description>
+          <VariableType>2 Bytes</VariableType>
+          <Address>"snes9x-x64.exe"+412C04+0x7E5800</Address>
+        </CheatEntry>
+        <CheatEntry>
           <ID>51</ID>
           <Description>"出場 N4"</Description>
           <Options moManualExpandCollapse="1"/>
@@ -7360,6 +7373,12 @@
             <CheatEntry>
               <ID>58</ID>
               <Description>"旗艦 00"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E5A80</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>57</ID>
+              <Description>"艦隊 04"</Description>
               <VariableType>2 Bytes</VariableType>
               <Address>"snes9x-x64.exe"+412C04+0x7E5A80</Address>
             </CheatEntry>
@@ -7380,12 +7399,6 @@
               <Description>"艦隊 03"</Description>
               <VariableType>2 Bytes</VariableType>
               <Address>"snes9x-x64.exe"+412C04+0x7E5AE0</Address>
-            </CheatEntry>
-            <CheatEntry>
-              <ID>57</ID>
-              <Description>"艦隊 04"</Description>
-              <VariableType>2 Bytes</VariableType>
-              <Address>"snes9x-x64.exe"+412C04+0x7E5A80</Address>
             </CheatEntry>
             <CheatEntry>
               <ID>53</ID>
@@ -7415,59 +7428,44 @@
           </CheatEntries>
         </CheatEntry>
         <CheatEntry>
-          <ID>101</ID>
-          <Description>"旗艦 00"</Description>
-          <VariableType>2 Bytes</VariableType>
-          <Address>"snes9x-x64.exe"+412C04+0x7E5BD0</Address>
-        </CheatEntry>
-        <CheatEntry>
-          <ID>567</ID>
-          <Description>"旗艦 00"</Description>
-          <VariableType>2 Bytes</VariableType>
-          <Address>"snes9x-x64.exe"+412C04+0x7E63B0</Address>
-        </CheatEntry>
-        <CheatEntry>
-          <ID>568</ID>
-          <Description>"艦隊 02"</Description>
-          <VariableType>2 Bytes</VariableType>
-          <Address>"snes9x-x64.exe"+412C04+0x7E5800</Address>
-        </CheatEntry>
-        <CheatEntry>
-          <ID>569</ID>
-          <Description>"旗艦 00"</Description>
-          <VariableType>2 Bytes</VariableType>
-          <Address>"snes9x-x64.exe"+412C04+0x7E5FC0</Address>
-        </CheatEntry>
-        <CheatEntry>
-          <ID>571</ID>
-          <Description>"旗艦 00"</Description>
-          <VariableType>2 Bytes</VariableType>
-          <Address>"snes9x-x64.exe"+412C04+0x7E6260</Address>
-        </CheatEntry>
-        <CheatEntry>
-          <ID>570</ID>
-          <Description>"旗艦 00"</Description>
-          <VariableType>2 Bytes</VariableType>
-          <Address>"snes9x-x64.exe"+412C04+0x7E5BD0</Address>
-        </CheatEntry>
-        <CheatEntry>
-          <ID>47</ID>
-          <Description>"出場 N5"</Description>
-          <Options moManualExpandCollapse="1"/>
+          <ID>2288</ID>
+          <Description>"出場 N7"</Description>
           <GroupHeader>1</GroupHeader>
-          <Address/>
+          <Address>0</Address>
           <CheatEntries>
             <CheatEntry>
-              <ID>48</ID>
+              <ID>101</ID>
               <Description>"旗艦 00"</Description>
               <VariableType>2 Bytes</VariableType>
-              <Address>"snes9x-x64.exe"+412C04+0x7E57E0</Address>
+              <Address>"snes9x-x64.exe"+412C04+0x7E5BD0</Address>
             </CheatEntry>
+          </CheatEntries>
+        </CheatEntry>
+        <CheatEntry>
+          <ID>2292</ID>
+          <Description>"出場 N11"</Description>
+          <GroupHeader>1</GroupHeader>
+          <Address>0</Address>
+          <CheatEntries>
             <CheatEntry>
-              <ID>45</ID>
-              <Description>"No description"</Description>
+              <ID>570</ID>
+              <Description>"旗艦 00"</Description>
               <VariableType>2 Bytes</VariableType>
-              <Address>"snes9x-x64.exe"+412C04+0x7E5800</Address>
+              <Address>"snes9x-x64.exe"+412C04+0x7E5BD0</Address>
+            </CheatEntry>
+          </CheatEntries>
+        </CheatEntry>
+        <CheatEntry>
+          <ID>87</ID>
+          <Description>"出場 N1"</Description>
+          <GroupHeader>1</GroupHeader>
+          <Address>0</Address>
+          <CheatEntries>
+            <CheatEntry>
+              <ID>86</ID>
+              <Description>"旗艦 00"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E5D20</Address>
             </CheatEntry>
           </CheatEntries>
         </CheatEntry>
@@ -7482,6 +7480,48 @@
               <Description>"No description"</Description>
               <VariableType>2 Bytes</VariableType>
               <Address>"snes9x-x64.exe"+412C04+0x7E5E70</Address>
+            </CheatEntry>
+          </CheatEntries>
+        </CheatEntry>
+        <CheatEntry>
+          <ID>2290</ID>
+          <Description>"出場 N9"</Description>
+          <GroupHeader>1</GroupHeader>
+          <Address>0</Address>
+          <CheatEntries>
+            <CheatEntry>
+              <ID>569</ID>
+              <Description>"旗艦 00"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E5FC0</Address>
+            </CheatEntry>
+          </CheatEntries>
+        </CheatEntry>
+        <CheatEntry>
+          <ID>2291</ID>
+          <Description>"出場 N10"</Description>
+          <GroupHeader>1</GroupHeader>
+          <Address>0</Address>
+          <CheatEntries>
+            <CheatEntry>
+              <ID>571</ID>
+              <Description>"旗艦 00"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6260</Address>
+            </CheatEntry>
+          </CheatEntries>
+        </CheatEntry>
+        <CheatEntry>
+          <ID>2289</ID>
+          <Description>"出場 N8"</Description>
+          <GroupHeader>1</GroupHeader>
+          <Address>0</Address>
+          <CheatEntries>
+            <CheatEntry>
+              <ID>567</ID>
+              <Description>"旗艦 00"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E63B0</Address>
             </CheatEntry>
           </CheatEntries>
         </CheatEntry>
