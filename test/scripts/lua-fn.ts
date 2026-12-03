@@ -235,4 +235,8 @@ function splitParamNames(params: string)
 		ceApi,
 	});
 
+	await outputJSON(join(__TEST_TEMP, 'lua-fn-ce.json'), {
+		ceApi,
+	});
+
 })();

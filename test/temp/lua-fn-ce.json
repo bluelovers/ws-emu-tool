@@ -1,0 +1,26 @@
+{
+  "ceApi": [
+    "al:createMemoryRecord",
+    "cbDropDownListPopupMenu.Items.add",
+    "createFormFromFile",
+    "createMenuItem",
+    "createPopupMenu",
+    "createStringlist",
+    "dwordToByteTable",
+    "fileExists",
+    "getAddressList",
+    "getCheatEngineDir",
+    "getFileList",
+    "getForm",
+    "getFormCount",
+    "getMainForm",
+    "inputQuery",
+    "list.getMemoryRecord",
+    "messageDialog",
+    "parent.add",
+    "parent.insert",
+    "r:delete",
+    "rec:appendToEntry",
+    "rec:delete"
+  ]
+}
