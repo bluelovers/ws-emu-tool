@@ -49,7 +49,7 @@
     </CheatEntry>
     <CheatEntry>
       <ID>70</ID>
-      <Description>"或星"</Description>
+      <Description>"或星 (offset=0x7F7571+N*0x30)"</Description>
       <Options moManualExpandCollapse="1"/>
       <ShowAsSigned>0</ShowAsSigned>
       <GroupHeader>1</GroupHeader>
@@ -131,7 +131,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>285</ID>
-          <Description>"益州都"</Description>
+          <Description>"001 益州都"</Description>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
@@ -151,7 +151,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>282</ID>
-          <Description>"南蠻王都"</Description>
+          <Description>"002 南蠻王都"</Description>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
@@ -171,7 +171,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>82</ID>
-          <Description>"南帝閣"</Description>
+          <Description>"003 南帝閣"</Description>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
@@ -198,7 +198,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>105</ID>
-          <Description>"齊王都"</Description>
+          <Description>"008 齊王都"</Description>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
@@ -218,7 +218,7 @@
         </CheatEntry>
         <CheatEntry>
           <ID>89</ID>
-          <Description>"武王都"</Description>
+          <Description>"009 武王都"</Description>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
