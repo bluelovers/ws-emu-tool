@@ -9,8 +9,9 @@
 -- （如 NT_TYPES.MemoryRecord 的 Options.values）。
 -- 舊版（*_list）：保留輸入順序的陣列邏輯，僅供仍需原順序的既有呼叫端。
 
--- 舊版：解析選項值為名稱陣列；nil / 空字串回傳空陣列，保留原有順序。
-function opt_parse_list(v)
+-- 共用：字串拆解（去方括號、依逗號切斷、去空白），回傳名稱陣列。
+-- nil / 空字串回傳空陣列；表輸入原樣回傳（視為已解析）。
+local function split_flags(v)
 	if v == nil then return {} end
 	if type(v) == "table" then return v end
 	if type(v) ~= "string" then error("invalid options value: " .. tostring(v), 2) end
@@ -21,6 +22,16 @@ function opt_parse_list(v)
 		if name ~= "" then out[#out + 1] = name end
 	end
 	return out
+end
+
+-- 共用：名稱陣列串接為 flags 字串。
+local function join_flags(names)
+	return "[" .. table.concat(names, ", ") .. "]"
+end
+
+-- 舊版：解析選項值為名稱陣列，保留原有順序。
+function opt_parse_list(v)
+	return split_flags(v)
 end
 
 -- 舊版：合併多組選項（字串或已解析陣列皆可），回傳 flags 字串。
@@ -35,7 +46,7 @@ function opt_merge_list(...)
 			end
 		end
 	end
-	return "[" .. table.concat(order, ", ") .. "]"
+	return join_flags(order)
 end
 
 -- 舊版：從選項值移除指定名稱（字串或陣列），回傳 flags 字串；未列出的名稱忽略。
@@ -46,28 +57,15 @@ function opt_remove_list(v, remove)
 	for _, name in ipairs(opt_parse_list(v)) do
 		if not drop[name] then out[#out + 1] = name end
 	end
-	return "[" .. table.concat(out, ", ") .. "]"
+	return join_flags(out)
 end
 
 -- 新版：解析選項值為具名屬性表（{ name = true }）；nil / 空字串回傳空表。
 -- 陣列輸入視為未解析結果轉為具名表，其餘表輸入原樣回傳。
 function opt_parse(v)
-	if v == nil then return {} end
-	if type(v) == "table" then
-		if v[1] ~= nil then
-			local out = {}
-			for _, name in ipairs(v) do out[name] = true end
-			return out
-		end
-		return v
-	end
-	if type(v) ~= "string" then error("invalid options value: " .. tostring(v), 2) end
-	local s = v:match("^%[(.*)%]$") or v
+	if type(v) == "table" and v[1] == nil then return v end
 	local out = {}
-	for name in s:gmatch("[^,]+") do
-		name = name:match("^%s*(.-)%s*$")
-		if name ~= "" then out[name] = true end
-	end
+	for _, name in ipairs(split_flags(v)) do out[name] = true end
 	return out
 end
 
@@ -102,5 +100,5 @@ function opt_format(set, values)
 	for name in pairs(set) do
 		if not seen[name] then out[#out + 1] = name end
 	end
-	return "[" .. table.concat(out, ", ") .. "]"
+	return join_flags(out)
 end

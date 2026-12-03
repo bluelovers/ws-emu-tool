@@ -48,18 +48,13 @@ local function node_def(tag)
 	return def
 end
 
--- 寫入前依 kind 正規化選項值。
+-- 寫入前依 kind 正規化選項值；flags 不走此處（由 nt_write 依 values 排序序列化）。
 local function encode(kind, v)
 	if kind == "boolean" then
 		if type(v) == "boolean" then return v end
 		if v == "1" or v == "true" then return true end
 		if v == "0" or v == "false" then return false end
 		error("invalid boolean option value: " .. tostring(v), 3)
-	end
-	if kind == "flags" then
-		if type(v) ~= "string" then error("invalid flags option value: " .. tostring(v), 3) end
-		if v:sub(1, 1) ~= "[" then return "[" .. v .. "]" end
-		return v
 	end
 	return v
 end
