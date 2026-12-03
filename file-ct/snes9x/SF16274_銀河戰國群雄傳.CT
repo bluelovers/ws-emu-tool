@@ -130,6 +130,46 @@
           </CheatEntries>
         </CheatEntry>
         <CheatEntry>
+          <ID>285</ID>
+          <Description>"益州都"</Description>
+          <GroupHeader>1</GroupHeader>
+          <Address>0</Address>
+          <CheatEntries>
+            <CheatEntry>
+              <ID>284</ID>
+              <Description>"技術力"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7F75A2</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>283</ID>
+              <Description>"工業力"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7F75A4</Address>
+            </CheatEntry>
+          </CheatEntries>
+        </CheatEntry>
+        <CheatEntry>
+          <ID>282</ID>
+          <Description>"南蠻王都"</Description>
+          <GroupHeader>1</GroupHeader>
+          <Address>0</Address>
+          <CheatEntries>
+            <CheatEntry>
+              <ID>281</ID>
+              <Description>"技術力"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7F75D2</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>280</ID>
+              <Description>"工業力"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7F75D4</Address>
+            </CheatEntry>
+          </CheatEntries>
+        </CheatEntry>
+        <CheatEntry>
           <ID>82</ID>
           <Description>"南帝閣"</Description>
           <GroupHeader>1</GroupHeader>
@@ -157,46 +197,6 @@
           </CheatEntries>
         </CheatEntry>
         <CheatEntry>
-          <ID>89</ID>
-          <Description>"武王都"</Description>
-          <GroupHeader>1</GroupHeader>
-          <Address>0</Address>
-          <CheatEntries>
-            <CheatEntry>
-              <ID>88</ID>
-              <Description>"技術力"</Description>
-              <VariableType>2 Bytes</VariableType>
-              <Address>"snes9x-x64.exe"+412C04+0x7F7722</Address>
-            </CheatEntry>
-            <CheatEntry>
-              <ID>102</ID>
-              <Description>"工業力"</Description>
-              <VariableType>2 Bytes</VariableType>
-              <Address>"snes9x-x64.exe"+412C04+0x7F7724</Address>
-            </CheatEntry>
-          </CheatEntries>
-        </CheatEntry>
-        <CheatEntry>
-          <ID>282</ID>
-          <Description>"南蠻王都"</Description>
-          <GroupHeader>1</GroupHeader>
-          <Address>0</Address>
-          <CheatEntries>
-            <CheatEntry>
-              <ID>281</ID>
-              <Description>"技術力"</Description>
-              <VariableType>2 Bytes</VariableType>
-              <Address>"snes9x-x64.exe"+412C04+0x7F75D2</Address>
-            </CheatEntry>
-            <CheatEntry>
-              <ID>280</ID>
-              <Description>"工業力"</Description>
-              <VariableType>2 Bytes</VariableType>
-              <Address>"snes9x-x64.exe"+412C04+0x7F75D4</Address>
-            </CheatEntry>
-          </CheatEntries>
-        </CheatEntry>
-        <CheatEntry>
           <ID>105</ID>
           <Description>"齊王都"</Description>
           <GroupHeader>1</GroupHeader>
@@ -217,22 +217,22 @@
           </CheatEntries>
         </CheatEntry>
         <CheatEntry>
-          <ID>285</ID>
-          <Description>"益州都"</Description>
+          <ID>89</ID>
+          <Description>"武王都"</Description>
           <GroupHeader>1</GroupHeader>
           <Address>0</Address>
           <CheatEntries>
             <CheatEntry>
-              <ID>284</ID>
+              <ID>88</ID>
               <Description>"技術力"</Description>
               <VariableType>2 Bytes</VariableType>
-              <Address>"snes9x-x64.exe"+412C04+0x7F75A2</Address>
+              <Address>"snes9x-x64.exe"+412C04+0x7F7722</Address>
             </CheatEntry>
             <CheatEntry>
-              <ID>283</ID>
+              <ID>102</ID>
               <Description>"工業力"</Description>
               <VariableType>2 Bytes</VariableType>
-              <Address>"snes9x-x64.exe"+412C04+0x7F75A4</Address>
+              <Address>"snes9x-x64.exe"+412C04+0x7F7724</Address>
             </CheatEntry>
           </CheatEntries>
         </CheatEntry>
