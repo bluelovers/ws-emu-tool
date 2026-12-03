@@ -143,7 +143,7 @@ function splitParamNames(params: string)
 		onlyFiles: true,
 	}))
 	{
-		const entryPath = typeof entry === 'string' ? entry : entry.path;
+		const entryPath = typeof entry === 'string' ? entry : (entry as any).path as string;
 		const filePath = isAbsolute(entryPath) ? entryPath : join(scanRoot, entryPath);
 
 		const source = await readFile(filePath, 'utf8');
@@ -230,13 +230,14 @@ function splitParamNames(params: string)
 
 	console.log('files', fileCount, 'defined', defined.length, 'used', usedNames.size, 'locals', localVarNames.size, 'ceApi', ceApi.length);
 
-	await outputJSON(join(__TEST_TEMP, 'lua-fn.json'), {
-		defined,
-		ceApi,
-	});
-
-	await outputJSON(join(__TEST_TEMP, 'lua-fn-ce.json'), {
-		ceApi,
-	});
+	await Promise.all([
+		outputJSON(join(__TEST_TEMP, 'lua-fn.json'), {
+			defined,
+			ceApi,
+		}),
+		outputJSON(join(__TEST_TEMP, 'lua-fn-ce.json'), {
+			ceApi,
+		}),
+	]);
 
 })();
