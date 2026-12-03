@@ -6,19 +6,33 @@ dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/core.lua]])
 NT_TYPES.MemoryRecord = {
 	element = "CheatEntry",
 	fields = {
-		{ xml = "Description", lua = "Description", kind = "string", form = "elem" },
-		{ xml = "GroupHeader", lua = "IsGroupHeader", kind = "boolean", form = "elem" },
-		{ xml = "VariableType", lua = "VarType", kind = "string", form = "elem" },
-		{ xml = "ShowAsHex", lua = "ShowAsHex", kind = "boolean", form = "elem" },
-		{ xml = "ShowAsSigned", lua = "ShowAsSigned", kind = "boolean", form = "elem" },
-		{ xml = "Address", lua = "Address", kind = "string", form = "elem" },
-		-- Options
-		{ xml = "Options", lua = "Options", kind = "flags", form = "elem-attrs",
-			values = { "moHideChildren", "moRecursiveSetValue", "moManualExpandCollapse",
-				"moActivateChildrenAsWell", "moDeactivateChildrenAsWell", "moAllowManualCollapseAndExpand" } },
-		-- MemoryRecord 的 attr 系列 目前僅已知 xml，lua 欄位屬推測
-		{ xml = "NoCheckbox", lua = "NoCheckbox", kind = "boolean", form = "attr" },
-		{ xml = "ValueOnActivate", lua = "ValueOnActivate", kind = "string", form = "attr" },
+		{ xml = "Description",  lua = "Description",   kind = "string",  form = "elem" },
+		{ xml = "GroupHeader",  lua = "IsGroupHeader", kind = "boolean", form = "elem" },
+		{ xml = "VariableType", lua = "VarType",       kind = "string",  form = "elem" },
+		{ xml = "ShowAsHex",    lua = "ShowAsHex",     kind = "boolean", form = "elem" },
+		{ xml = "ShowAsSigned", lua = "ShowAsSigned",  kind = "boolean", form = "elem" },
+		{ xml = "Address",      lua = "Address",       kind = "string",  form = "elem" },
+		-- CT 以 6 位 hex 文字存（如 8080FF）；CE Lua 側 Color 為 integer，寫入轉換待實測。
+		{ xml = "Color",        lua = "Color",         kind = "string",  form = "elem" },
+		-- Options；values 依 CE Lua 文件（AI_Context/CE_LUA_Documentation.md）收錄完整 7 個已知值
+		{
+			xml = "Options",
+			lua = "Options",
+			kind = "flags",
+			form = "elem-attrs",
+			values = {
+				"moHideChildren",
+				"moRecursiveSetValue",
+				"moManualExpandCollapse",
+				"moActivateChildrenAsWell",
+				"moDeactivateChildrenAsWell",
+				"moAllowManualCollapseAndExpand",
+				"moAlwaysHideChildren",
+			}
+		},
+		-- MemoryRecord 的 attr 系列：CE Lua 文件未收錄，lua 欄位屬推測
+		{ xml = "NoCheckbox",          lua = "NoCheckbox",          kind = "boolean", form = "attr" },
+		{ xml = "ValueOnActivate",     lua = "ValueOnActivate",     kind = "string",  form = "attr" },
 		{ xml = "RestoreOnDeactivate", lua = "RestoreOnDeactivate", kind = "boolean", form = "attr" },
 	},
 }
