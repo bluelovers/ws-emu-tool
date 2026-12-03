@@ -170,6 +170,15 @@ function snes_build_char_structure(opts)
 
 	local exp_fields = count * (#template_fields - skipped)
 	local created, updated, err, first_err = 0, 0, 0, nil
+	local removed_ok, removed_total = 0, 0
+
+	-- 刪除單一記錄（退役角色／群組與淘汰欄位共用）；失敗只不計入成功數。
+	local function remove_record(r)
+		removed_total = removed_total + 1
+		if pcall(function() r:delete() end) then
+			removed_ok = removed_ok + 1
+		end
+	end
 
 	local function record_error(e)
 		err = err + 1
@@ -242,7 +251,7 @@ function snes_build_char_structure(opts)
 		if not okO then record_error(eO) end
 	end
 
-	-- 欄位同步：同描述既有欄位原位更新，缺者建立，模板沒有的多餘欄位列入退役。
+	-- 欄位同步：同描述既有欄位原位更新，缺者建立，模板沒有的多餘欄位直接刪除。
 	local function sync_fields(c_rec, idx)
 		local by_desc = {}
 		for _, ch in ipairs(child_list(c_rec)) do
@@ -270,7 +279,7 @@ function snes_build_char_structure(opts)
 			end
 		end
 		for _, bucket in pairs(by_desc) do
-			for _, ch in ipairs(bucket) do stale[#stale + 1] = ch end
+			for _, ch in ipairs(bucket) do remove_record(ch) end
 		end
 	end
 
@@ -316,8 +325,8 @@ function snes_build_char_structure(opts)
 		end
 	end
 
-	-- 退役：只刪退役集合中最上層者，其子層隨父記錄一併移除
-	--（含欄位同步過程加入的多餘欄位）。
+	-- 退役：只刪退役集合中最上層者（超出範圍角色／非預期群組），
+	-- 其子層隨父記錄一併移除；淘汰欄位已在同步時直接刪除。
 	local stale_ids = {}
 	for _, r in ipairs(stale) do
 		local id = rp_prop(r, "ID")
@@ -338,12 +347,7 @@ function snes_build_char_structure(opts)
 		if not covered then delete_roots[#delete_roots + 1] = r end
 	end
 
-	local del_ok = 0
-	for _, r in ipairs(delete_roots) do
-		if pcall(function() r:delete() end) then
-			del_ok = del_ok + 1
-		end
-	end
+	for _, r in ipairs(delete_roots) do remove_record(r) end
 
 	-- 收尾驗證：重新清點 root 子樹的區段群組、角色與欄位（驗語意，不只看呼叫成功）。
 	local v_groups, v_chars, v_fields = 0, 0, 0
@@ -364,5 +368,5 @@ function snes_build_char_structure(opts)
 	return string.format(
 		"groups=%d/%d characters=%d/%d fields=%d/%d created=%d updated=%d removed=%d/%d retired=%d skipped=%d errors=%d%s",
 		v_groups, groups, v_chars, count, v_fields, exp_fields,
-		created, updated, del_ok, #delete_roots, #stale, skipped, err, err_extra)
+		created, updated, removed_ok, removed_total, #stale, skipped, err, err_extra)
 end
