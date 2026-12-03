@@ -1,6 +1,5 @@
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
-dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/MemoryRecord.lua]])
-dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/DropDownList.lua]])
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/init.lua]])
 
 -- 角色記錄間距：分組名「角色 +50」= 每角色 0x50 byte（由既有位址反推驗證）。
 local CHAR_STRIDE = 0x50
