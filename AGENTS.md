@@ -17,6 +17,18 @@
 
 新邏輯預設放 `lib/`；只有實際呼叫 Cheat Engine API 時才放入 `lib-ce/`。
 
+## 命名識別性
+
+掛在模組物件下的方法／欄位，名稱仍須帶有該模組或領域的語意識別字（例如 `enum.enumCreate`、`enum.enumPairs`、`enum.enumHas`），使日後全文搜尋能精確命中該模組的呼叫點，而不會被 `create`、`pairs`、`has` 等通用詞淹沒。
+
+- **不限制置前或置後**：識別字在前（`enumCreate`）或在後（`createEnum`）皆可。
+- **不限制命名風格**：camelCase（`enumCreate`）或 snake_case（`enum_create`）皆可，以同一檔案內保持一致為優先。
+- **唯一要求是可識別**：名稱本身須能指出所屬模組／領域，不接受只有通用語意的裸名稱。
+
+模組內部的 private helper 同樣適用（避免搜尋 `freeze`、`readOnly` 這類通用詞時混入雜訊）；模組自行輸出的錯誤訊息若引用自身 API 名稱，也須使用同一識別名稱。
+
+適用於所有新增模組（`lib/`、`lib-ce/`、各目錄的 `*-tools.lua`），參考 `autorun/ce-extra/lib/syntax/enum.lua`。
+
 ## 決策邏輯與可共用邏輯分離
 
 建立新模組（structure 腳本、共用工具等）時，必須將**決策邏輯**與**可共用邏輯**分離：
