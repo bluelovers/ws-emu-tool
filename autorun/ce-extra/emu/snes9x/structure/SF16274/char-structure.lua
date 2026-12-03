@@ -126,24 +126,12 @@ function snes_build_char_structure(opts)
 	end
 	local groups = math.ceil(count / GROUP_SIZE)
 
-	-- 模板欄位（保持顯示順序）：spec 為 MemoryRecord 節點設定，另取 base 相對
-	-- 位址與 DropDownList 節點；位址不符 base 格式者計入 skipped（不同步），
+	-- 模板欄位（保持顯示順序）：計畫項含 spec 與 base 相對位址，另補 DropDownList
+	-- 節點；位址不符 base 格式者不列入計畫（由 rt_subtree_plan 計入 skipped），
 	-- 模板無下拉項目時 ddl 為 nil（不寫入）。
-	local base = snes_base_address()
-	local template_fields, skipped = {}, 0
-	local tf = find_records({ parentId = template_id })
-	if not tf.success then
-		error("cannot list template fields: " .. tostring(tf.error), 2)
-	end
-	for _, f in ipairs(tf.records) do
-		local spec = nt_read(ENUM_NT_TAGS.MemoryRecord, f)
-		local off = rp_offset_of(base, spec.Address)
-		if off == nil then skipped = skipped + 1 end
-		template_fields[#template_fields + 1] = {
-			spec = spec,
-			offset = off,
-			ddl = nt_read(ENUM_NT_TAGS.DropDownList, f),
-		}
+	local template_fields, skipped = rt_subtree_plan(ENUM_NT_TAGS.MemoryRecord, template)
+	for _, f in ipairs(template_fields) do
+		f.ddl = nt_read(ENUM_NT_TAGS.DropDownList, f.rec)
 	end
 
 	-- 保留判定：範圍內勝出角色與預期區段群組原位更新，其餘列入退役。
@@ -172,7 +160,7 @@ function snes_build_char_structure(opts)
 		return rt_header_spec(desc, GROUP_MIN_OPTION)
 	end
 
-	local exp_fields = count * (#template_fields - skipped)
+	local exp_fields = count * #template_fields
 	local c = rt_counter()
 
 	-- [root > 其他角色] 節點：既有則保留其設定值原位更新，否則建立（群組標頭）。
@@ -181,16 +169,6 @@ function snes_build_char_structure(opts)
 	local others_opts = others_rec ~= nil and rp_prop(others_rec, "Options") or nil
 	others_rec = rt_ensure(c, others_rec, ENUM_NT_TAGS.MemoryRecord,
 		group_spec(OTHERS_DESC, others_opts), root)
-
-	-- 欄位 spec：位址改為本角色計算值，Options 之後補寫。
-	local function field_spec(f, idx)
-		local fspec = {}
-		for k, v in pairs(f.spec) do fspec[k] = v end
-		fspec.Description = tostring(f.spec.Description or "")
-		fspec.Options = nil
-		fspec.Address = snes_offset_address(f.offset + idx * CHAR_STRIDE)
-		return fspec
-	end
 
 	-- 補寫模板的選項設定（record Options / DropDownList 節點）：欄位已在位，
 	-- 失敗只計錯不回滾。
@@ -205,16 +183,11 @@ function snes_build_char_structure(opts)
 	end
 
 	-- 欄位同步：同描述既有欄位原位更新，缺者建立，模板沒有的多餘欄位直接刪除。
+	-- 位址重基與遞迴同步由共用層 rt_sync_subtree 處理，此處只給本結構的決策
+	-- （角色編號 × CHAR_STRIDE、不覆寫既有 Options、寫入後補寫 ddl）。
 	local function sync_fields(c_rec, idx)
-		local plan = {}
-		for _, f in ipairs(template_fields) do
-			if f.offset ~= nil then
-				plan[#plan + 1] = { spec = field_spec(f, idx), f = f }
-			end
-		end
-		rt_sync_children(c, ENUM_NT_TAGS.MemoryRecord, c_rec, plan, function(rec, item)
-			apply_field_options(rec, item.f)
-		end)
+		rt_sync_subtree(c, ENUM_NT_TAGS.MemoryRecord, template_fields, c_rec,
+			idx, CHAR_STRIDE, { keep_options = false, after = apply_field_options })
 	end
 
 	-- 節點同步：區段群組 → 角色（收割到的名稱）→ 模板欄位（位址 + 編號 × CHAR_STRIDE）。
