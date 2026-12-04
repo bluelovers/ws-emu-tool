@@ -1,7 +1,7 @@
 -- 偵測位址清單中既有的下拉選單（DropDownList）設定，轉換為 DDLEditor 的定義格式：
 --   <Prefix><name> = [[清單內容]]
 --   <NamesPrefix><name> = [[目標名單 pattern]]
---   <OptionsPrefix><name> = {<ddlCommon.OPTION_FIELDS 三屬性名>=…}
+--   <OptionsPrefix><name> = {<ENUM_DROPDOWN_ATTRS 三屬性名>=…}
 -- 三旗標全 false 時省略 options 行（同 DDLEditor 存檔行為），定義寫入主腳本的
 -- DDLEditor-DEFS 標記區塊。
 --
@@ -13,7 +13,7 @@
 -- 目標名單取該 record 的 Description，以 rp_plain_pattern 轉為精確比對 pattern。
 --
 -- 依賴 record-path（rp_*）、LuaScript（getLuaScriptLines）、plugin/DDLEditor/ddl-common.lua、
--- lib/text/text-common.lua；
+-- lib-ce/node-type/dropdown-attrs.lua（ENUM_DROPDOWN_ATTRS）、lib/text/text-common.lua；
 -- 呼叫端未先載入時自行補載。
 --
 -- 用法：
@@ -24,6 +24,7 @@
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/LuaScript.lua]])
 local ddlCommon = dofile(getCheatEngineDir() .. [[autorun/ce-extra/plugin/DDLEditor/ddl-common.lua]])
+local ENUM_DROPDOWN_ATTRS = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/dropdown-attrs.lua]])
 local textCommon = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/text/text-common.lua]])
 
 -- 取當前三前綴：DDLEditor 已載入時以其當前值為準（設定檔可改前綴），否則用預設值。
@@ -152,9 +153,9 @@ function ddlConvert.convert(opts)
 				ddlCommon.listLine(names_prefix .. name, rp_plain_pattern(c.desc)),
 			}
 			local flags = {
-				readOnly = rp_prop(c.rec, ddlCommon.OPTION_FIELDS.readOnly) == true,
-				descriptionOnly = rp_prop(c.rec, ddlCommon.OPTION_FIELDS.descriptionOnly) == true,
-				displayLike = rp_prop(c.rec, ddlCommon.OPTION_FIELDS.displayLike) == true,
+				[ENUM_DROPDOWN_ATTRS.DropDownReadOnly] = rp_prop(c.rec, ENUM_DROPDOWN_ATTRS.DropDownReadOnly) == true,
+				[ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly] = rp_prop(c.rec, ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly) == true,
+				[ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem] = rp_prop(c.rec, ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem) == true,
 			}
 			local optionsLine = ddlCommon.optionsLine(options_prefix .. name, flags)
 			if optionsLine ~= nil then defs[#defs + 1] = optionsLine end

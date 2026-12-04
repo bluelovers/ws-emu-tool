@@ -3,6 +3,8 @@
 
 local ddlCommon = dofile(getCheatEngineDir() .. "autorun/ce-extra/plugin/DDLEditor/ddl-common.lua")
 
+local ENUM_DROPDOWN_ATTRS = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib-ce/node-type/dropdown-attrs.lua")
+
 local ddlApply = {}
 
 --印出一筆比對記錄；主腳本可能在未載入編輯器表單的情境執行，DDLEditor 為 nil 時略過。
@@ -19,14 +21,14 @@ local function applyOutputLog(alEntry, matchedName, parentDescription)
 end
 
 --把下拉選單內容與三旗標寫入單一條目，並以 managedName 標記其由 DDLEditor 管理。
---旗標的 record 屬性名一律取自 ddlCommon.OPTION_FIELDS，不寫死字面值。
+--旗標的 record 屬性名一律取自 ENUM_DROPDOWN_ATTRS，不寫死字面值；
+--opts 的鍵即同一批屬性名（由 resolveOptions 產出）。
 local function applySetDropDown(alEntry, list, opts, managedName)
-	local flags = ddlCommon.OPTION_FIELDS
 	alEntry.DropDownList.Text = list
 	alEntry.DropDownList.DDLEditorManaged = managedName
-	alEntry[flags.readOnly] = opts.readOnly
-	alEntry[flags.descriptionOnly] = opts.descriptionOnly
-	alEntry[flags.displayLike] = opts.displayLike
+	alEntry[ENUM_DROPDOWN_ATTRS.DropDownReadOnly] = opts[ENUM_DROPDOWN_ATTRS.DropDownReadOnly]
+	alEntry[ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly] = opts[ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly]
+	alEntry[ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem] = opts[ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem]
 end
 
 --套用一個下拉選單到名單 pattern 挑中的位址清單條目。

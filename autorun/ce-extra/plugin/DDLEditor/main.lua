@@ -14,6 +14,8 @@ local ddlApply = dofile(getCheatEngineDir() .. "autorun/ce-extra/plugin/DDLEdito
 
 local textCommon = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/text/text-common.lua")
 
+local ENUM_DROPDOWN_ATTRS = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib-ce/node-type/dropdown-attrs.lua")
+
 --Variables----------------------------------------------------------------------------------------
 
 DDLEditor.OutputLog = false
@@ -289,9 +291,9 @@ local function DDLEditor_loadOptions()
 	local tmp, selected = querySelectedList(DDLEditor.OptionsPrefix, ddlCommon.OPTIONS_VALUE_PATTERN)
 	if not selected then return end
 	local opts = ddlCommon.parseOptions(tmp)
-	DDLEditor.chkReadOnly.Checked = opts.readOnly
-	DDLEditor.chkDescriptionOnly.Checked = opts.descriptionOnly
-	DDLEditor.chkDisplayLike.Checked = opts.displayLike
+	DDLEditor.chkReadOnly.Checked = opts[ENUM_DROPDOWN_ATTRS.DropDownReadOnly]
+	DDLEditor.chkDescriptionOnly.Checked = opts[ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly]
+	DDLEditor.chkDisplayLike.Checked = opts[ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem]
 end
 
 --Reloads the three editor views for the current selection and clears the pending-save marker.
@@ -363,9 +365,9 @@ local function DDLEditor_save()
 	end
 	--All three flags off: optionsLine returns nil and the old options line is blanked out.
 	replacePattern[3] = ddlCommon.optionsLine(itemName[3], {
-		readOnly = DDLEditor.chkReadOnly.Checked,
-		descriptionOnly = DDLEditor.chkDescriptionOnly.Checked,
-		displayLike = DDLEditor.chkDisplayLike.Checked,
+		[ENUM_DROPDOWN_ATTRS.DropDownReadOnly] = DDLEditor.chkReadOnly.Checked,
+		[ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly] = DDLEditor.chkDescriptionOnly.Checked,
+		[ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem] = DDLEditor.chkDisplayLike.Checked,
 	}) or ''
 	----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 

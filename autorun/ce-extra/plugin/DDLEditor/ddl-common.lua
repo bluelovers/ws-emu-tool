@@ -6,7 +6,7 @@ local markedBlock = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/marked-b
 
 local textCommon = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/text/text-common.lua")
 
-local dropdownAttrs = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib-ce/node-type/dropdown-attrs.lua")
+local ENUM_DROPDOWN_ATTRS = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib-ce/node-type/dropdown-attrs.lua")
 
 local ddlCommon = {}
 
@@ -28,31 +28,27 @@ ddlCommon.OPTIONS_FIND_PATTERN = '%s*=%s*%{.-%}%s*'
 ddlCommon.LIST_DEFINITION_PATTERN = '([^\r\n]-)[ \t]*=[ \t]*%[%[(.-)%]%]'
 ddlCommon.ANY_DEFINITION_PATTERN = '([^\r\n]-)[ \t]*=[ \t]*[%[{]'
 
---options 定義的三個旗標欄位名（record 屬性名取自 dropdown-attrs 單一來源）；
---解析與序列化一律引用此處。
-ddlCommon.OPTION_FIELDS = {
-	readOnly = dropdownAttrs.ReadOnly,
-	descriptionOnly = dropdownAttrs.DescriptionOnly,
-	displayLike = dropdownAttrs.DisplayValueAsItem,
-}
+--options 表（runtime 與解析結果）的鍵一律為 ENUM_DROPDOWN_ATTRS 成員名，
+--即 record 屬性原名；三旗標的欄位名與序列化皆引用該 enum，不另設對照表。
 
---解析 options 定義字串為具名三旗標表：具名欄位優先，
---舊版位置陣列 {readOnly, descriptionOnly, displayLike} 為後備。
+--解析 options 定義字串為具名三旗標表（鍵為 ENUM_DROPDOWN_ATTRS 成員名）：
+--具名欄位優先，舊版逗號三值依 DropDownReadOnly、DropDownDescriptionOnly、
+--DisplayAsDropDownListItem 順序為後備。
 function ddlCommon.parseOptions(options)
 	if options == nil then options = '' end
 	local a, b, c = string.match(options, '%s*(%a*)%s*,%s*(%a*)%s*,%s*(%a*)')
 	local resolved = {
-		readOnly = textCommon.toBoolean(a),
-		descriptionOnly = textCommon.toBoolean(b),
-		displayLike = textCommon.toBoolean(c),
+		[ENUM_DROPDOWN_ATTRS.DropDownReadOnly] = textCommon.toBoolean(a),
+		[ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly] = textCommon.toBoolean(b),
+		[ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem] = textCommon.toBoolean(c),
 	}
 	for field, value in options:gmatch('([%a_]+)%s*=%s*(%a+)') do
-		if field == ddlCommon.OPTION_FIELDS.readOnly then
-			resolved.readOnly = textCommon.toBoolean(value)
-		elseif field == ddlCommon.OPTION_FIELDS.descriptionOnly then
-			resolved.descriptionOnly = textCommon.toBoolean(value)
-		elseif field == ddlCommon.OPTION_FIELDS.displayLike then
-			resolved.displayLike = textCommon.toBoolean(value)
+		if field == ENUM_DROPDOWN_ATTRS.DropDownReadOnly then
+			resolved[ENUM_DROPDOWN_ATTRS.DropDownReadOnly] = textCommon.toBoolean(value)
+		elseif field == ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly then
+			resolved[ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly] = textCommon.toBoolean(value)
+		elseif field == ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem then
+			resolved[ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem] = textCommon.toBoolean(value)
 		end
 	end
 	return resolved
@@ -69,18 +65,18 @@ end
 function ddlCommon.resolveOptions(options)
 	if options == nil then options = {} end
 	return {
-		readOnly = resolveFlag(options, ddlCommon.OPTION_FIELDS.readOnly, 1),
-		descriptionOnly = resolveFlag(options, ddlCommon.OPTION_FIELDS.descriptionOnly, 2),
-		displayLike = resolveFlag(options, ddlCommon.OPTION_FIELDS.displayLike, 3),
+		[ENUM_DROPDOWN_ATTRS.DropDownReadOnly] = resolveFlag(options, ENUM_DROPDOWN_ATTRS.DropDownReadOnly, 1),
+		[ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly] = resolveFlag(options, ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly, 2),
+		[ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem] = resolveFlag(options, ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem, 3),
 	}
 end
 
 --序列化三旗標為主腳本中的 options 表字面值。
 local function formatOptions(opts)
 	return '{' ..
-		ddlCommon.OPTION_FIELDS.readOnly .. '=' .. tostring(opts.readOnly) ..
-		', ' .. ddlCommon.OPTION_FIELDS.descriptionOnly .. '=' .. tostring(opts.descriptionOnly) ..
-		', ' .. ddlCommon.OPTION_FIELDS.displayLike .. '=' .. tostring(opts.displayLike) ..
+		ENUM_DROPDOWN_ATTRS.DropDownReadOnly .. '=' .. tostring(opts[ENUM_DROPDOWN_ATTRS.DropDownReadOnly]) ..
+		', ' .. ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly .. '=' .. tostring(opts[ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly]) ..
+		', ' .. ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem .. '=' .. tostring(opts[ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem]) ..
 		'}'
 end
 
@@ -93,7 +89,10 @@ end
 --與清單／名單內容為空時留白刪除舊定義的行為一致。
 function ddlCommon.optionsLine(variableName, opts)
 	opts = ddlCommon.resolveOptions(opts)
-	if not (opts.readOnly or opts.descriptionOnly or opts.displayLike) then return nil end
+	local anyFlag = opts[ENUM_DROPDOWN_ATTRS.DropDownReadOnly]
+		or opts[ENUM_DROPDOWN_ATTRS.DropDownDescriptionOnly]
+		or opts[ENUM_DROPDOWN_ATTRS.DisplayAsDropDownListItem]
+	if not anyFlag then return nil end
 	return variableName .. ' = ' .. formatOptions(opts)
 end
 

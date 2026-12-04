@@ -53,6 +53,7 @@ Enum 不是為了集中字串，而是為了**標示一個字串所屬的語意�
 
 Lua 無內建 enum，等效實作位於 `autorun/ce-extra/lib/syntax/enum.lua`（以來源表的鍵建立並凍結的唯讀對照表），新需求一律以該模組建立，不得自行用裸表湊對照表。
 
+- **一律以 `ENUM_` 為前綴**：enum 變數名稱統一寫成 `ENUM_<領域>`（如 `ENUM_NT_TAGS`），使全域搜尋 `ENUM_` 即可列出所有 enum，一眼與一般常數、表變數區隔。
 - **一個 enum 只涵蓋一個領域**：`ENUM_NT_TAGS` 只代表節點 tag，不兼作 record 屬性名，即使兩者字面值相同（如節點 tag `DropDownList` 與 record 屬性 `DropDownList`）。
 - **同名不同領域禁止共用 enum**：字面值相同但語意不同時，不得跨領域替換；不屬於該領域的字面值維持原樣，或另建屬於其領域的 enum。
 - **同一領域的魔術字串應改用 enum 取用**：傳給該領域 API 的字面值（如 `nt_read` / `nt_write` / `rt_ensure` 的 tag）改寫為 `ENUM_NT_TAGS.X`，使拼錯或引用未註冊值在讀取當下拋錯，而非靜默傳 `nil`。
