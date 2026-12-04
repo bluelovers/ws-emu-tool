@@ -1,5 +1,7 @@
--- 位址清單的描述路徑查找。
+-- 位址清單的 record 存取（屬性讀取、扁平走訪、描述取得）與描述路徑查找。
 
+local textCommon = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/text/text-common.lua]])
+local tableCommon = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/table/table-common.lua]])
 
 function rp_get_al()
 	local ok, al = pcall(getAddressList)
@@ -23,6 +25,22 @@ end
 -- 取得 record 的數值 ID；無 ID（部分群組標頭）回傳 nil。
 function rp_rec_id(rec)
 	return rp_id(rp_prop(rec, "ID"))
+end
+
+-- 描述文字；無描述或屬性不可讀時回傳空字串。
+function rp_desc(rec)
+	return tostring(rp_prop(rec, "Description") or "")
+end
+
+-- 扁平走訪位址清單的全部記錄（al.MemoryRecord[] 涵蓋全部子層）；
+-- Count 與索引讀取以 pcall 保護，取不到的項目直接略過。
+function rp_walk(al, fn)
+	local okC, count = pcall(function() return al.Count end)
+	if not okC then count = 0 end
+	for i = 0, count - 1 do
+		local okR, rec = pcall(function() return al.MemoryRecord[i] end)
+		if okR and rec then fn(rec) end
+	end
 end
 
 -- 改編自 findMemoryRecords：以 re（Lua pattern）、parentId（-1 表示僅頂層）、
@@ -90,26 +108,23 @@ function find_records(query)
 	if not al then
 		return { success = false, error = "Cannot get AddressList", error_code = "CE_API_UNAVAILABLE" }
 	end
-	local okC, count = pcall(function() return al.Count end)
-	if not okC then count = 0 end
 
-	local records, total = {}, 0
-	for i = 0, count - 1 do
-		local okR, rec = pcall(function() return al.MemoryRecord[i] end)
-		if okR and rec then
-			local desc = tostring(rp_prop(rec, "Description") or "")
-			local hit, fn_err = matches(rec, desc)
-			if not hit and fn_err ~= nil then
-				return { success = false, error = fn_err, error_code = "FN_ERROR" }
-			end
-			if hit then
-				total = total + 1
-				if limit == nil or not (#records >= limit) then
-					records[#records + 1] = rec
-				end
+	local records, total, fn_error = {}, 0, nil
+	rp_walk(al, function(rec)
+		if fn_error ~= nil then return end
+		local hit, fn_err = matches(rec, rp_desc(rec))
+		if not hit and fn_err ~= nil then
+			fn_error = { success = false, error = fn_err, error_code = "FN_ERROR" }
+			return
+		end
+		if hit then
+			total = total + 1
+			if limit == nil or not (#records >= limit) then
+				records[#records + 1] = rec
 			end
 		end
-	end
+	end)
+	if fn_error ~= nil then return fn_error end
 
 	return { success = true, total = total, limit = limit, returned = #records, records = records }
 end
@@ -175,16 +190,12 @@ function rp_normalize_path(query)
 				if step.re ~= nil then
 					return { success = false, error = "text and re are mutually exclusive at query[" .. i .. "]", error_code = "INVALID_PARAMS" }
 				end
-				local q = {}
-				for k, v in pairs(step) do
-					if k ~= "text" then q[k] = v end
-				end
+				local q = tableCommon.shallowCopy(step)
+				q.text = nil
 				q.re = rp_plain_pattern(step.text)
 				out[i] = q
 			else
-				local q = {}
-				for k, v in pairs(step) do q[k] = v end
-				out[i] = q
+				out[i] = tableCommon.shallowCopy(step)
 			end
 		else
 			return { success = false, error = "query[" .. i .. "] must be an object, * / ** or { text = ... } / { wildcard = ... }", error_code = "INVALID_PARAMS" }
@@ -222,18 +233,11 @@ local function path_query(query, all)
 	local path, recs, results = {}, {}, {}
 	local deepest, attempted_max = {}, 0
 
-	-- 陣列淺複製（錯誤回報用）。
-	local function copy_arr(src)
-		local out = {}
-		for j = 1, #src do out[j] = src[j] end
-		return out
-	end
-
 	-- 堆疊一筆路徑（rec 非 nil 時同步 records）；同步記錄最深部分路徑。
 	local function push(entry, rec)
 		path[#path + 1] = entry
 		if rec ~= nil then recs[#recs + 1] = rec end
-		if #path > #deepest then deepest = copy_arr(path) end
+		if #path > #deepest then deepest = tableCommon.shallowCopy(path) end
 	end
 
 	local function pop(rec)
@@ -248,27 +252,22 @@ local function path_query(query, all)
 		local al = rp_get_al()
 		if not al then return false end
 		flat, kids = {}, {}
-		local okC, count = pcall(function() return al.Count end)
-		if not okC then count = 0 end
-		for i = 0, count - 1 do
-			local okR, rec = pcall(function() return al.MemoryRecord[i] end)
-			if okR and rec then
-				flat[#flat + 1] = rec
-				local pid = rp_rec_id(rp_prop(rec, "Parent"))
-				if pid ~= nil then
-					local bucket = kids[pid]
-					if bucket == nil then bucket = {}; kids[pid] = bucket end
-					bucket[#bucket + 1] = rec
-				end
+		rp_walk(al, function(rec)
+			flat[#flat + 1] = rec
+			local pid = rp_rec_id(rp_prop(rec, "Parent"))
+			if pid ~= nil then
+				local bucket = kids[pid]
+				if bucket == nil then bucket = {}; kids[pid] = bucket end
+				bucket[#bucket + 1] = rec
 			end
-		end
+		end)
 		return true
 	end
 
 	local search
 	function search(i, scope_id)
 		if i > #query then
-			local hit = { depth = #path, path = copy_arr(path), records = copy_arr(recs), record = recs[#recs] }
+			local hit = { depth = #path, path = tableCommon.shallowCopy(path), records = tableCommon.shallowCopy(recs), record = recs[#recs] }
 			if all then
 				results[#results + 1] = hit
 				return false -- 收集後回溯，繼續探索其餘分支
@@ -328,7 +327,7 @@ local function path_query(query, all)
 						matched = #cands,
 						id = rid,
 						wildcard = "*",
-						description = tostring(rp_prop(rec, "Description") or ""),
+						description = rp_desc(rec),
 					}, rec)
 					local ok, serr = search(i + 1, rid)
 					pop(rec)
@@ -340,8 +339,7 @@ local function path_query(query, all)
 		end
 
 		-- 條件步驟：回溯需完整匹配清單，忽略呼叫端的 limit。
-		local q = {}
-		for k, v in pairs(step) do q[k] = v end
+		local q = tableCommon.shallowCopy(step)
 		q.limit = nil
 		q.parentId = scope_id
 		local res = find_records(q)
@@ -354,7 +352,7 @@ local function path_query(query, all)
 					parentId = scope_id,
 					matched = res.total,
 					id = rid,
-					description = tostring(rp_prop(rec, "Description") or ""),
+					description = rp_desc(rec),
 				}, rec)
 				local ok, serr = search(i + 1, rid)
 				pop(rec)
@@ -367,7 +365,7 @@ local function path_query(query, all)
 
 	local ok, err = search(1, nil)
 	if ok == nil then
-		if err.path == nil then err.path = copy_arr(deepest) end
+		if err.path == nil then err.path = tableCommon.shallowCopy(deepest) end
 		return err
 	end
 	if all then
@@ -378,7 +376,7 @@ local function path_query(query, all)
 		return { success = true, depth = r.depth, path = r.path, records = r.records, record = r.record }
 	end
 	return { success = false, error = "No match at query[" .. attempted_max .. "]",
-		error_code = "NOT_FOUND", path = copy_arr(deepest) }
+		error_code = "NOT_FOUND", path = tableCommon.shallowCopy(deepest) }
 end
 
 -- 改編自 getMemoryRecordByPath：query 先經 rp_normalize_path 標準化並驗證，
@@ -413,9 +411,10 @@ function get_record_by_path_all(query)
 	return path_query(query, true)
 end
 
--- 描述轉成完全比對的 pattern，並逸出其中的魔術字元（同 marked-block.lua 的 escapeName）。
+-- 描述轉成完全比對的 pattern：錨定首尾並逸出魔術字元；逸出與
+-- marked-block.lua 共用 lib/text/text-common.lua 的 escapePattern。
 function rp_plain_pattern(desc)
-	return "^" .. (desc:gsub("(%W)", "%%%1")) .. "$"
+	return "^" .. textCommon.escapePattern(desc) .. "$"
 end
 
 -- 取 base 相對位址（base 後接 +0xHEX 形式）的十六進位值；格式不符回傳 nil。

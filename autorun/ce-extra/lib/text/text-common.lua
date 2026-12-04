@@ -15,4 +15,9 @@ function textCommon.normalizeNewlines(s)
 	return (tostring(s):gsub("\r\n", "\n"))
 end
 
+--逸出字串中的魔術字元，使其可安全用於 Lua pattern 比對。
+function textCommon.escapePattern(s)
+	return (s:gsub("(%W)", "%%%1"))
+end
+
 return textCommon

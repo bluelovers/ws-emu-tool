@@ -1,9 +1,12 @@
 --DDLEditor 下拉選單 (Dropdown List) 定義的共用層：
---三前綴預設值、options 旗標的解析與序列化，以及主腳本 DEFS 標記區塊 (Marked Block) 的定義追加。
+--三前綴預設值、定義行樣式與組裝、options 旗標的解析與序列化，
+--以及主腳本 DEFS 標記區塊 (Marked Block) 的定義追加。
 
 local markedBlock = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/marked-block.lua")
 
 local textCommon = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/text/text-common.lua")
+
+local dropdownAttrs = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib-ce/node-type/dropdown-attrs.lua")
 
 local ddlCommon = {}
 
@@ -15,11 +18,22 @@ ddlCommon.DEFAULT_PREFIX = 'myDropDownList_'
 ddlCommon.DEFAULT_NAMES_PREFIX = 'myDropDownListName_'
 ddlCommon.DEFAULT_OPTIONS_PREFIX = 'myDropDownListOptions_'
 
---options 定義的三個旗標欄位名；解析與序列化一律引用此處。
+--主腳本定義行的比對樣式；解析與序列化一律引用此處。
+--*_VALUE_PATTERN 於已知名稱後擷取值；*_FIND_PATTERN 不取值、供 gsub 定位；
+--*_DEFINITION_PATTERN 由呼叫端拼上前綴後掃描，擷取名稱（後者另擷取清單內容）。
+ddlCommon.LIST_VALUE_PATTERN = '%s*=%s*%[%[(.-)%]%]'
+ddlCommon.OPTIONS_VALUE_PATTERN = '%s*=%s*%{(.-)%}'
+ddlCommon.LIST_FIND_PATTERN = '%s*=%s*%[%[.-%]%]%s*'
+ddlCommon.OPTIONS_FIND_PATTERN = '%s*=%s*%{.-%}%s*'
+ddlCommon.LIST_DEFINITION_PATTERN = '([^\r\n]-)[ \t]*=[ \t]*%[%[(.-)%]%]'
+ddlCommon.ANY_DEFINITION_PATTERN = '([^\r\n]-)[ \t]*=[ \t]*[%[{]'
+
+--options 定義的三個旗標欄位名（record 屬性名取自 dropdown-attrs 單一來源）；
+--解析與序列化一律引用此處。
 ddlCommon.OPTION_FIELDS = {
-	readOnly = 'DropDownReadOnly',
-	descriptionOnly = 'DropDownDescriptionOnly',
-	displayLike = 'DisplayAsDropDownListItem',
+	readOnly = dropdownAttrs.ReadOnly,
+	descriptionOnly = dropdownAttrs.DescriptionOnly,
+	displayLike = dropdownAttrs.DisplayValueAsItem,
 }
 
 --解析 options 定義字串為具名三旗標表：具名欄位優先，
@@ -70,6 +84,11 @@ local function formatOptions(opts)
 		'}'
 end
 
+--組出清單／名單定義行：<variableName> = [[content]]；內容為空時即空定義。
+function ddlCommon.listLine(variableName, content)
+	return variableName .. ' = [[' .. content .. ']]'
+end
+
 --組出 options 定義行；三旗標全 false 時回傳 nil——呼叫端據此省略整行，
 --與清單／名單內容為空時留白刪除舊定義的行為一致。
 function ddlCommon.optionsLine(variableName, opts)
@@ -82,8 +101,8 @@ end
 --成功回傳新文字；失敗回傳 nil、錯誤階段（'markers-invalid' | 'set-failed'）與細節，
 --對使用者的措辭由呼叫端決定。
 function ddlCommon.appendDefinitions(text, definitions)
-	local verified, verifyErr = markedBlock.verify(text, ddlCommon.DEFS_BLOCK_NAME)
-	if verified == nil and verifyErr ~= 'not-found' then
+	local verified, verifyErr = markedBlock.verifyForSet(text, ddlCommon.DEFS_BLOCK_NAME)
+	if verified == nil then
 		return nil, 'markers-invalid', verifyErr
 	end
 	local content = markedBlock.get(text, ddlCommon.DEFS_BLOCK_NAME)

@@ -1,7 +1,7 @@
 -- 偵測位址清單中既有的下拉選單（DropDownList）設定，轉換為 DDLEditor 的定義格式：
 --   <Prefix><name> = [[清單內容]]
 --   <NamesPrefix><name> = [[目標名單 pattern]]
---   <OptionsPrefix><name> = {DropDownReadOnly=…, DropDownDescriptionOnly=…, DisplayAsDropDownListItem=…}
+--   <OptionsPrefix><name> = {<ddlCommon.OPTION_FIELDS 三屬性名>=…}
 -- 三旗標全 false 時省略 options 行（同 DDLEditor 存檔行為），定義寫入主腳本的
 -- DDLEditor-DEFS 標記區塊。
 --
@@ -37,7 +37,7 @@ end
 -- 解析主腳本既有清單定義：回傳 { [name] = content }；name 不跨行，content 可跨行。
 local function parse_existing_lists(text, prefix)
 	local lists = {}
-	for name, content in text:gmatch(prefix .. '([^\r\n]-)[ \t]*=[ \t]*%[%[(.-)%]%]') do
+	for name, content in text:gmatch(prefix .. ddlCommon.LIST_DEFINITION_PATTERN) do
 		lists[name] = content
 	end
 	return lists
@@ -47,7 +47,7 @@ end
 local function parse_used_names(text, prefix, names_prefix, options_prefix)
 	local used = {}
 	for _, p in ipairs({ prefix, names_prefix, options_prefix }) do
-		for name in text:gmatch(p .. '([^\r\n]-)[ \t]*=[ \t]*[%[{]') do
+		for name in text:gmatch(p .. ddlCommon.ANY_DEFINITION_PATTERN) do
 			used[name] = true
 		end
 	end
@@ -106,27 +106,22 @@ function ddlConvert.convert(opts)
 
 	-- 第一趟：desc → value type 集合（names 衝突判定），同時收集帶清單的 record。
 	local type_sets, candidates = {}, {}
-	local okC, count = pcall(function() return al.Count end)
-	if not okC then count = 0 end
-	for i = 0, count - 1 do
-		local okR, rec = pcall(function() return al.MemoryRecord[i] end)
-		if okR and rec then
-			local desc = tostring(rp_prop(rec, 'Description') or '')
-			local tkey = tostring(rp_prop(rec, 'VarType'))
-			local set = type_sets[desc]
-			if set == nil then set = {}; type_sets[desc] = set end
-			set[tkey] = true
+	rp_walk(al, function(rec)
+		local desc = rp_desc(rec)
+		local tkey = tostring(rp_prop(rec, 'VarType'))
+		local set = type_sets[desc]
+		if set == nil then set = {}; type_sets[desc] = set end
+		set[tkey] = true
 
-			local holder = rp_prop(rec, 'DropDownList')
-			if holder ~= nil then
-				local okT, ddl_text = pcall(function() return holder.Text end)
-				if okT and type(ddl_text) == 'string' and ddl_text ~= '' then
-					candidates[#candidates + 1] =
-						{ rec = rec, holder = holder, desc = desc, text = ddl_text }
-				end
+		local holder = rp_prop(rec, 'DropDownList')
+		if holder ~= nil then
+			local okT, ddl_text = pcall(function() return holder.Text end)
+			if okT and type(ddl_text) == 'string' and ddl_text ~= '' then
+				candidates[#candidates + 1] =
+					{ rec = rec, holder = holder, desc = desc, text = ddl_text }
 			end
 		end
-	end
+	end)
 
 	-- 第二趟：依略過條件篩選，分配 name 並組裝定義。
 	local skipped = { managed = 0, exists = 0, conflict = 0, no_desc = 0 }
@@ -153,8 +148,8 @@ function ddlConvert.convert(opts)
 			used[name] = true
 
 			local defs = {
-				prefix .. name .. ' = [[' .. c.text .. ']]',
-				names_prefix .. name .. ' = [[' .. rp_plain_pattern(c.desc) .. ']]',
+				ddlCommon.listLine(prefix .. name, c.text),
+				ddlCommon.listLine(names_prefix .. name, rp_plain_pattern(c.desc)),
 			}
 			local flags = {
 				readOnly = rp_prop(c.rec, ddlCommon.OPTION_FIELDS.readOnly) == true,

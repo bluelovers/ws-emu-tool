@@ -1,10 +1,12 @@
--- 結構建立的 record 共用工具：路徑查找、扁平走訪、描述讀取、掛載、
+-- 結構建立的 record 共用工具：路徑查找、扁平走訪、三位數索引解讀、掛載、
 -- 子層列舉、退役剪枝、同步計數，以及 spec 建立／原位更新否則建立／
--- 子節點同步等機制；命名、位址與保底選項等結構規則由各 structure 腳本自持。
--- 依賴 record-path 的 rp_* 與 get_record_by_path、node-type 的 nt_* 與 opt_merge；
--- 呼叫端未先載入時自行補載。
+-- 子節點同步等機制；根描述、步長、模板編號與保底選項等結構決策由各
+-- structure 腳本自持，描述取得一律用 record-path 的 rp_desc。
+-- 依賴 record-path 的 rp_* 與 get_record_by_path、node-type 的 nt_* 與 opt_merge、
+-- lib/table 的 shallowCopy；呼叫端未先載入時自行補載。
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/init.lua]])
+local tableCommon = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/table/table-common.lua]])
 -- 依賴 snes9x 的基準位址與位址重基（rt_subtree_plan / rt_plan_spec）。
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/snes9x-shared.lua]])
 
@@ -27,17 +29,14 @@ end
 function rt_each(fn)
 	local al = rp_get_al()
 	if not al then error("cannot get address list", 2) end
-	local okC, n = pcall(function() return al.Count end)
-	if not okC then n = 0 end
-	for i = 0, n - 1 do
-		local okR, rec = pcall(function() return al.MemoryRecord[i] end)
-		if okR and rec then fn(rec) end
-	end
+	rp_walk(al, fn)
 end
 
--- 描述文字；無描述或屬性不可讀時回傳空字串。
-function rt_desc(rec)
-	return tostring(rp_prop(rec, "Description") or "")
+-- 描述開頭的三位數索引（"001"／"001 名稱"；群組 "001-010" 不符合）；
+-- 不符回傳 nil。純解讀機制，是否採用該索引由各 structure 腳本決定。
+function rt_index_of(desc)
+	local idx = desc:match("^(%d%d%d)$") or desc:match("^(%d%d%d)%s")
+	return idx and tonumber(idx) or nil
 end
 
 -- 確保節點掛在目標父層下（已在位則不動，避免無謂搬移）。
@@ -97,6 +96,12 @@ function rt_counter()
 	function c:fail(e)
 		self.errors = self.errors + 1
 		if self.first_error == nil then self.first_error = tostring(e) end
+	end
+
+	-- 報告用的錯誤後綴：有錯誤時為 " first_error=..."，否則空字串。
+	function c:error_suffix()
+		if self.first_error == nil then return "" end
+		return " first_error=" .. self.first_error
 	end
 
 	-- 嘗試執行：只計錯誤，不計建立／更新。
@@ -166,7 +171,7 @@ end
 function rt_sync_children(c, tag, parent, plan, after)
 	local by_desc = {}
 	for _, ch in ipairs(rt_children(parent)) do
-		local d = tostring(rp_prop(ch, "Description") or "")
+		local d = rp_desc(ch)
 		local bucket = by_desc[d]
 		if bucket == nil then bucket = {}; by_desc[d] = bucket end
 		bucket[#bucket + 1] = ch
@@ -194,7 +199,7 @@ end
 -- 以描述找 parent 的直接子記錄；找不到回傳 nil。
 function rt_child_by_desc(parent, desc)
 	for _, ch in ipairs(rt_children(parent)) do
-		if rt_desc(ch) == desc then return ch end
+		if rp_desc(ch) == desc then return ch end
 	end
 	return nil
 end
@@ -239,8 +244,7 @@ end
 -- base+0x(原位址 + index*stride)；keep_options 為 false 時清掉 Options，
 -- 讓目標保留自身既有設定。
 function rt_plan_spec(item, index, stride, keep_options)
-	local spec = {}
-	for k, v in pairs(item.spec) do spec[k] = v end
+	local spec = tableCommon.shallowCopy(item.spec)
 	spec.Description = tostring(item.spec.Description or "")
 	if item.offset ~= nil then
 		spec.Address = snes_offset_address(item.offset + index * stride)

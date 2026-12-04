@@ -17,6 +17,13 @@ local GROUP_MIN_OPTION = "moManualExpandCollapse"
 local ROOT_DESC = "角色 0x50"
 -- 「其他角色」節點描述。
 local OTHERS_DESC = "其他角色"
+-- 區段群組描述格式 "NNN-NNN"：判定與取起始編號共用同一樣式。
+local GROUP_DESC_PATTERN = "^(%d%d%d)%-%d%d%d$"
+
+-- 取區段群組描述的起始編號（"001-010" → 1）；非群組描述回傳 nil。
+local function group_from(desc)
+	return desc:match(GROUP_DESC_PATTERN)
+end
 
 -- 角色結構產生邏輯。
 --
@@ -56,7 +63,7 @@ function snes_build_char_structure(opts)
 	local template, tmpl_desc
 	if tmpl_res.success then
 		for _, cand in ipairs(tmpl_res.results) do
-			local d = tostring(rp_prop(cand.record, "Description") or "")
+			local d = rp_desc(cand.record)
 			if not d:match("^%d%d%d%-") then
 				template, tmpl_desc = cand.record, d
 				break
@@ -69,7 +76,7 @@ function snes_build_char_structure(opts)
 		end
 		if #tmpl_res.results > 0 then
 			error("template resolved to a group record: "
-				.. tostring(rp_prop(tmpl_res.results[1].record, "Description") or ""), 2)
+				.. rp_desc(tmpl_res.results[1].record), 2)
 		end
 		error("template not found: " .. root_desc .. " > " .. TEMPLATE_INDEX, 2)
 	end
@@ -77,12 +84,6 @@ function snes_build_char_structure(opts)
 	if root_id == nil then error("root record has no id: " .. root_desc, 2) end
 	local template_id = rp_rec_id(template)
 	if template_id == nil then error("template record has no id: " .. tmpl_desc, 2) end
-
-	-- 角色編號：純 "001" 或 "001 名稱"；區段群組 "001-010" 不符合。
-	local function char_index(desc)
-		local idx = desc:match("^(%d%d%d)$") or desc:match("^(%d%d%d)%s")
-		return idx and tonumber(idx) or nil
-	end
 
 	-- 收割：既有角色與區段群組（同編號具名者優先）；000 不納入。
 	-- entry 為收割條目，keep 待重建範圍確定後標記（保留者原位更新）。
@@ -92,8 +93,8 @@ function snes_build_char_structure(opts)
 	local group_src_set, group_src_opts = false, nil
 	rt_each(function(rec)
 		if not rp_is_under(rec, root_id) then return end
-		local desc = tostring(rp_prop(rec, "Description") or "")
-		local idx = char_index(desc)
+		local desc = rp_desc(rec)
+		local idx = rt_index_of(desc)
 		if idx ~= nil and idx > 0 then
 			local e = { rec = rec }
 			char_entries[#char_entries + 1] = e
@@ -104,7 +105,7 @@ function snes_build_char_structure(opts)
 			end
 			if idx > max_idx then max_idx = idx end
 		else
-			local g_from = desc:match("^(%d%d%d)%-%d%d%d$")
+			local g_from = group_from(desc)
 			if g_from ~= nil then
 				local e = { rec = rec, g_from = tonumber(g_from) }
 				group_entries[#group_entries + 1] = e
@@ -227,20 +228,18 @@ function snes_build_char_structure(opts)
 	local v_groups, v_chars, v_fields = 0, 0, 0
 	rt_each(function(rec)
 		if not rp_is_under(rec, root_id) then return end
-		local desc = tostring(rp_prop(rec, "Description") or "")
-		local idx = char_index(desc)
+		local desc = rp_desc(rec)
+		local idx = rt_index_of(desc)
 		if idx ~= nil and idx >= 1 and count >= idx then
 			v_chars = v_chars + 1
 			v_fields = v_fields + (rp_prop(rec, "Count") or 0)
-		elseif desc:match("^%d%d%d%-%d%d%d$") then
+		elseif group_from(desc) ~= nil then
 			v_groups = v_groups + 1
 		end
 	end)
 
-	local err_extra = ""
-	if c.first_error ~= nil then err_extra = " first_error=" .. c.first_error end
 	return string.format(
 		"groups=%d/%d characters=%d/%d fields=%d/%d created=%d updated=%d removed=%d/%d retired=%d skipped=%d errors=%d%s",
 		v_groups, groups, v_chars, count, v_fields, exp_fields,
-		c.created, c.updated, c.removed, c.removed_total, #stale, skipped, c.errors, err_extra)
+		c.created, c.updated, c.removed, c.removed_total, #stale, skipped, c.errors, c:error_suffix())
 end

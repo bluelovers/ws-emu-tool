@@ -25,18 +25,11 @@
 --- project. The same rule applies to this file's private helpers.
 local enum = {}
 
+local tableCommon = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/table/table-common.lua")
+
 --Maps each proxy to its frozen source, weak on the key so a dropped enum can
 --be collected together with the proxy that is its only strong reference.
 local enumSources = setmetatable({}, { __mode = "k" })
-
---Copies the field table so later edits by the caller cannot change the enum.
-local function enumFreeze(tbl)
-	local copy = {}
-	for key, value in next, tbl do
-		copy[key] = value
-	end
-	return copy
-end
 
 --Builds the read error for a missing field, blaming the caller's line.
 local function enumMissingField(name, key)
@@ -80,7 +73,8 @@ function enum.enumCreate(tbl, name)
 	if type(tbl) ~= "table" then
 		error("enum.enumCreate expects a table, got " .. type(tbl), 2)
 	end
-	local source = enumFreeze(tbl)
+	--Copies the field table so later edits by the caller cannot change the enum.
+	local source = tableCommon.shallowCopy(tbl)
 	local proxy = setmetatable({}, {
 		__index = function(_, key)
 			error(enumMissingField(name, key), 2)

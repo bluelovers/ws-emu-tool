@@ -21,11 +21,8 @@ DDLEditor.Prefix = ddlCommon.DEFAULT_PREFIX
 DDLEditor.NamesPrefix = ddlCommon.DEFAULT_NAMES_PREFIX
 DDLEditor.OptionsPrefix = ddlCommon.DEFAULT_OPTIONS_PREFIX
 
---Patterns of dropdown list entries in the main Lua script
-local LIST_VALUE_PATTERN = '%s*=%s*%[%[(.-)%]%]'
-local OPTIONS_VALUE_PATTERN = '%s*=%s*%{(.-)%}'
-local LIST_FIND_PATTERN = '%s*=%s*%[%[.-%]%]%s*'
-local OPTIONS_FIND_PATTERN = '%s*=%s*%{.-%}%s*'
+--Patterns of dropdown list entries in the main Lua script live in
+--ddlCommon, the single source shared with ddl-convert.
 
 --Names of the block markers written into the main Lua script
 --SHARED holds the addDropDownList function, SHARED-CALLS its calls;
@@ -122,9 +119,9 @@ local function getFindPatterns(subName)
 		DDLEditor.OptionsPrefix .. subName
 	}
 	return itemName, {
-		itemName[1] .. LIST_FIND_PATTERN,
-		itemName[2] .. LIST_FIND_PATTERN,
-		itemName[3] .. OPTIONS_FIND_PATTERN
+		itemName[1] .. ddlCommon.LIST_FIND_PATTERN,
+		itemName[2] .. ddlCommon.LIST_FIND_PATTERN,
+		itemName[3] .. ddlCommon.OPTIONS_FIND_PATTERN
 	}
 end
 
@@ -275,7 +272,7 @@ end
 
 --Loads one list-style value from the main Lua script into the given memo.
 local function DDLEditor_loadListValues(prefix, target)
-	local tmp, selected = querySelectedList(prefix, LIST_VALUE_PATTERN)
+	local tmp, selected = querySelectedList(prefix, ddlCommon.LIST_VALUE_PATTERN)
 	if not selected then return end
 	target.Lines.Text = tmp
 end
@@ -289,7 +286,7 @@ local function DDLEditor_loadNames()
 end
 
 local function DDLEditor_loadOptions()
-	local tmp, selected = querySelectedList(DDLEditor.OptionsPrefix, OPTIONS_VALUE_PATTERN)
+	local tmp, selected = querySelectedList(DDLEditor.OptionsPrefix, ddlCommon.OPTIONS_VALUE_PATTERN)
 	if not selected then return end
 	local opts = ddlCommon.parseOptions(tmp)
 	DDLEditor.chkReadOnly.Checked = opts.readOnly
@@ -332,7 +329,7 @@ local function DDLEditor_add()
 	local itemName = queryName()
 	if itemName ~= nil then
 		--Add empty Dropdown list definition to the shared definitions block
-		if addDefinitions({ DDLEditor.Prefix .. itemName .. ' = [[]]' }) then
+		if addDefinitions({ ddlCommon.listLine(DDLEditor.Prefix .. itemName, '') }) then
 			DDLEditor_refresh()
 		end
 	end
@@ -356,11 +353,11 @@ local function DDLEditor_save()
 	local itemName, findPattern = getFindPatterns(subName)
 
 	local replacePattern = {}
-	replacePattern[1] = itemName[1] .. ' = [[' .. DDLEditor.mmList.Lines.Text .. ']]'
+	replacePattern[1] = ddlCommon.listLine(itemName[1], DDLEditor.mmList.Lines.Text)
 	--Blankout replace pattern if content is empty, effectively, deleting old strings.----
 	--(Applies to NameList and OptionsList only.)-----------------------------------------
 	if DDLEditor.mmMatch.Lines.Text ~= '' then
-		replacePattern[2] = itemName[2] .. ' = [[' .. DDLEditor.mmMatch.Lines.Text .. ']]'
+		replacePattern[2] = ddlCommon.listLine(itemName[2], DDLEditor.mmMatch.Lines.Text)
 	else
 		replacePattern[2] = ''
 	end
@@ -376,8 +373,8 @@ local function DDLEditor_save()
 	local luaScript = getLuaScript()
 	if luaScript == nil then return false end
 	--Refuses to modify the script when the definitions block markers are corrupted
-	local verified, markerErr = markedBlock.verify(luaScript.Text, ddlCommon.DEFS_BLOCK_NAME)
-	if verified == nil and markerErr ~= 'not-found' then
+	local verified, markerErr = markedBlock.verifyForSet(luaScript.Text, ddlCommon.DEFS_BLOCK_NAME)
+	if verified == nil then
 		messageDialog('Definitions block ' .. ddlCommon.DEFS_BLOCK_NAME .. ' markers are invalid: ' .. markerErr, mtError, mbOK)
 		return false
 	end
@@ -432,9 +429,9 @@ local function DDEditor_execute()
 	for v = 0, DDLEditor.cbDropDownList.Items.Count - 1 do
 		local itemName = DDLEditor.cbDropDownList.Items[v]
 		--Get dropdown list, name list and options list
-		local list = matchList(luaScript, DDLEditor.Prefix, itemName, LIST_VALUE_PATTERN)
-		local listName = matchList(luaScript, DDLEditor.NamesPrefix, itemName, LIST_VALUE_PATTERN)
-		local listOptions = matchList(luaScript, DDLEditor.OptionsPrefix, itemName, OPTIONS_VALUE_PATTERN)
+		local list = matchList(luaScript, DDLEditor.Prefix, itemName, ddlCommon.LIST_VALUE_PATTERN)
+		local listName = matchList(luaScript, DDLEditor.NamesPrefix, itemName, ddlCommon.LIST_VALUE_PATTERN)
+		local listOptions = matchList(luaScript, DDLEditor.OptionsPrefix, itemName, ddlCommon.OPTIONS_VALUE_PATTERN)
 		local applied, nameCount = ddlApply.apply(list, listName, ddlCommon.parseOptions(listOptions), itemName)
 		--Collects lists that have targets but matched no address list entry
 		if nameCount > 0 and applied == 0 then
@@ -518,8 +515,8 @@ local function addScripts()
 	--Refuses to touch the script when the shared block markers are corrupted
 	local blockNames = { SHARED_BLOCK_NAME, SHARED_CALLS_BLOCK_NAME }
 	for i = 1, #blockNames do
-		local verified, markerErr = markedBlock.verify(luaScript.Text, blockNames[i])
-		if verified == nil and markerErr ~= 'not-found' then
+		local verified, markerErr = markedBlock.verifyForSet(luaScript.Text, blockNames[i])
+		if verified == nil then
 			messageDialog('Shared block ' .. blockNames[i] .. ' markers are invalid: ' .. markerErr, mtError, mbOK)
 			return
 		end

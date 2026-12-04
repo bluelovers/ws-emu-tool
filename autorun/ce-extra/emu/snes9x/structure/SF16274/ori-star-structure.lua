@@ -1,8 +1,8 @@
 -- 或星結構更新：以「000」模板的資料欄位，更新既存的或星節點（001、002…）。
 -- 只更新既存節點，不建立新的或星節點；欄位層級則與模板看齊（缺者補、多餘者刪）。
 -- 非編號命名的既有節點先以位址比對推回編號，納入更新並自動補上編號。
--- 決策（根描述、步長、模板編號）自持；模板計畫、位址重基與遞迴同步由共用層
--- record-tools.lua 提供，與 char-structure.lua 共用同一套機制。
+-- 決策（根描述、步長、模板編號）自持；模板計畫、位址重基、三位數索引解讀
+-- 與遞迴同步由共用層 record-tools.lua 提供，與 char-structure.lua 共用同一套機制。
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/SF16274/record-tools.lua]])
 
 -- 或星根節點描述（CT 的 <Description>，CE 載入後不帶引號）。
@@ -11,12 +11,6 @@ local ORI_ROOT_DESC = "或星 (offset=0x7F7571+N*0x30)"
 local ORI_STRIDE = 0x30
 -- 模板或星編號；其位址即基準，其餘或星位址 = 模板位址 + (編號 - 模板編號) × STRIDE。
 local ORI_TEMPLATE_INDEX = "000"
-
--- 取描述開頭的三位數索引（如 "000 南京樓"、純 "000"）；不符合回傳 nil。
-local function ori_index(desc)
-	local idx = desc:match("^(%d%d%d)$") or desc:match("^(%d%d%d)%s")
-	return idx and tonumber(idx) or nil
-end
 
 -- 自動補上編號：描述已有三位數前綴者替換之，否則前置 "NNN "（保留原名稱）。
 local function ori_with_index(desc, idx)
@@ -41,7 +35,7 @@ local function ori_index_by_address(plan, rec, stride)
 	local delta
 	for _, ch in ipairs(rt_children(rec)) do
 		local cand = rp_offset_of(base, rp_prop(ch, "Address"))
-		local tpl = ori_plan_offset(plan, rt_desc(ch))
+		local tpl = ori_plan_offset(plan, rp_desc(ch))
 		if cand ~= nil and tpl ~= nil then
 			local d = cand - tpl
 			if d < 0 or d % stride ~= 0 then return nil end
@@ -73,7 +67,7 @@ function snes_update_ori_star()
 	local tmpl_idx = tonumber(ORI_TEMPLATE_INDEX)
 	local tmpl
 	for _, ch in ipairs(children) do
-		if ori_index(rt_desc(ch)) == tmpl_idx then
+		if rt_index_of(rp_desc(ch)) == tmpl_idx then
 			tmpl = ch
 			break
 		end
@@ -94,8 +88,8 @@ function snes_update_ori_star()
 	local list, updated, renamed, unresolved = {}, 0, 0, 0
 	for _, ch in ipairs(children) do
 		if ch ~= tmpl then
-			local desc = rt_desc(ch)
-			local idx = ori_index(desc)
+			local desc = rp_desc(ch)
+			local idx = rt_index_of(desc)
 			if idx == nil then
 				idx = ori_index_by_address(plan, ch, ORI_STRIDE)
 				if idx ~= nil then
@@ -126,9 +120,7 @@ function snes_update_ori_star()
 		if ori_leaf_count(t.rec) ~= expect_leaves then mismatch = mismatch + 1 end
 	end
 
-	local err_extra = ""
-	if c.first_error ~= nil then err_extra = " first_error=" .. c.first_error end
 	return string.format(
 		"ori_star_updated=%d/%d renamed=%d unresolved=%d fields_created=%d fields_updated=%d removed=%d skipped_fields=%d mismatch=%d errors=%d%s",
-		updated, #list, renamed, unresolved, c.created, c.updated, c.removed, skipped, mismatch, c.errors, err_extra)
+		updated, #list, renamed, unresolved, c.created, c.updated, c.removed, skipped, mismatch, c.errors, c:error_suffix())
 end

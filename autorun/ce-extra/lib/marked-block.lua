@@ -7,10 +7,7 @@
 --- ```
 local markedBlock = {}
 
---Escapes magic characters of a string for use in Lua patterns.
-local function escapeName(name)
-	return (name:gsub("(%W)", "%%%1"))
-end
+local textCommon = dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/text/text-common.lua")
 
 --Returns the start/end positions of every occurrence of pattern in text.
 local function findAll(text, pattern)
@@ -94,7 +91,7 @@ end
 --Builds the Lua patterns matching the marker lines of markedBlock.markers.
 local function markerPatterns(name)
 	local beginMarker, endMarker = markedBlock.markers(name)
-	return escapeName(beginMarker), escapeName(endMarker)
+	return textCommon.escapePattern(beginMarker), textCommon.escapePattern(endMarker)
 end
 
 --Removes blank lines at the start and end of the code, keeping the
@@ -130,6 +127,15 @@ function markedBlock.verify(text, name)
 	local bs, err = locateMarkers(text, name)
 	if bs == nil then return nil, err end
 	return true
+end
+
+--Checks the block is safe for markedBlock.set: an absent block counts as
+--valid (set() creates it), only duplicate or unmatched markers are rejected.
+--Returns true, or nil plus 'duplicate' or 'unmatched'.
+function markedBlock.verifyForSet(text, name)
+	local verified, err = markedBlock.verify(text, name)
+	if verified ~= nil or err == "not-found" then return true end
+	return nil, err
 end
 
 --Locates the marked block of name.

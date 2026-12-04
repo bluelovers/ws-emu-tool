@@ -19,12 +19,14 @@ local function applyOutputLog(alEntry, matchedName, parentDescription)
 end
 
 --把下拉選單內容與三旗標寫入單一條目，並以 managedName 標記其由 DDLEditor 管理。
+--旗標的 record 屬性名一律取自 ddlCommon.OPTION_FIELDS，不寫死字面值。
 local function applySetDropDown(alEntry, list, opts, managedName)
+	local flags = ddlCommon.OPTION_FIELDS
 	alEntry.DropDownList.Text = list
 	alEntry.DropDownList.DDLEditorManaged = managedName
-	alEntry.DropDownReadOnly = opts.readOnly
-	alEntry.DropDownDescriptionOnly = opts.descriptionOnly
-	alEntry.DisplayAsDropDownListItem = opts.displayLike
+	alEntry[flags.readOnly] = opts.readOnly
+	alEntry[flags.descriptionOnly] = opts.descriptionOnly
+	alEntry[flags.displayLike] = opts.displayLike
 end
 
 --套用一個下拉選單到名單 pattern 挑中的位址清單條目。
