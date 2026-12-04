@@ -43,36 +43,119 @@ console.log('=== CE Paths Stat ===');
 	_printPathStatus(path!);
 });
 
-console.log('');
-console.log('=== MCP Bridge Files ===', CHEAT_ENGINE_MCP_BRIDGE_PATH);
-/**
- * 列舉 Bridge 根目錄下的 AI_Context 說明文件與根層 `*.lua`，
- * 確認 MCP 文件與腳本落地齊備
- */
-for (const path of globSync([
-	'AI_Context/**/*.md',
-	'**/*.lua',
-], {
-	onlyFiles: true,
-	cwd: CHEAT_ENGINE_MCP_BRIDGE_PATH,
-}))
+_try(() =>
 {
-	const fullPath = join(CHEAT_ENGINE_MCP_BRIDGE_PATH!, path);
-	_printPathStatus(path, fullPath);
-}
 
-console.log('');
-console.log('=== CE Lua Files ===');
-/**
- * 將 CE 官方的 CE Lua API 文件 `celua.txt` 複製進 `test/cache` 覆寫舊副本：
- * 該目錄為唯讀落地副本，來源更新時一律由本段重新取得
- */
-[
-	join(CHEAT_ENGINE_PATH!, 'celua.txt')
-].forEach((path) =>
+	console.log('');
+	console.log('=== Cheat Engine Files ===', CHEAT_ENGINE_PATH);
+
+	const ignore = [
+		'**/CE_MCP_Bridge_Loader.lua',
+		'**/load_ce_extra.lua',
+
+		'!autorun/ce-extra',
+	];
+
+	for (const path of globSync([
+		'autorun/**/*.lua',
+	], {
+		onlyFiles: true,
+		cwd: CHEAT_ENGINE_PATH,
+		unique: true,
+		ignore,
+	}))
+	{
+		const fullPath = join(CHEAT_ENGINE_PATH!, path);
+		_printPathStatus(path, fullPath);
+	}
+
+	console.log('');
+	console.log('=== CE Form Files ===');
+
+	for (const path of globSync([
+		'autorun/**/*.frm',
+	], {
+		onlyFiles: true,
+		cwd: CHEAT_ENGINE_PATH,
+		unique: true,
+		ignore,
+	}))
+	{
+		const fullPath = join(CHEAT_ENGINE_PATH!, path);
+		_printPathStatus(path, fullPath);
+	}
+
+	console.log('');
+	console.log('=== CE Config Files ===');
+
+	for (const path of globSync([
+		'autorun/.config/*',
+		'autorun/**/*.cfg',
+	], {
+		onlyFiles: true,
+		cwd: CHEAT_ENGINE_PATH,
+		unique: true,
+		ignore,
+	}))
+	{
+		const fullPath = join(CHEAT_ENGINE_PATH!, path);
+		_printPathStatus(path, fullPath);
+	}
+
+	console.log('');
+	console.log('=== MCP & CE Extra Files ===');
+
+	for (const path of globSync(ignore, {
+		onlyFiles: true,
+		cwd: CHEAT_ENGINE_PATH,
+		unique: true,
+	}))
+	{
+		const fullPath = join(CHEAT_ENGINE_PATH!, path);
+		_printPathStatus(path, fullPath);
+	}
+
+});
+
+_try(() =>
 {
-	_printPathStatus(path);
-	copyFileSync(path, join(__TEST_CACHE, basename(path)));
+	console.log('');
+	console.log('=== CE Lua Files ===');
+
+	/**
+	 * 將 CE 官方的 CE Lua API 文件 `celua.txt` 複製進 `test/cache` 覆寫舊副本：
+	 * 該目錄為唯讀落地副本，來源更新時一律由本段重新取得
+	 */
+	[
+		join(CHEAT_ENGINE_PATH!, 'celua.txt')
+	].forEach((path) =>
+	{
+		_printPathStatus(path);
+		copyFileSync(path, join(__TEST_CACHE, basename(path)));
+	});
+});
+
+_try(() =>
+{
+
+	console.log('');
+	console.log('=== MCP Bridge Files ===', CHEAT_ENGINE_MCP_BRIDGE_PATH);
+	/**
+	 * 列舉 Bridge 根目錄下的 AI_Context 說明文件與根層 `*.lua`，
+	 * 確認 MCP 文件與腳本落地齊備
+	 */
+	for (const path of globSync([
+		'AI_Context/**/*.md',
+		'**/*.lua',
+	], {
+		onlyFiles: true,
+		cwd: CHEAT_ENGINE_MCP_BRIDGE_PATH,
+	}))
+	{
+		const fullPath = join(CHEAT_ENGINE_MCP_BRIDGE_PATH!, path);
+		_printPathStatus(path, fullPath);
+	}
+
 });
 
 /**
@@ -89,4 +172,14 @@ function _printPathStatus(path: string, fullPath?: string)
 	// 	exists,
 	// });
 	console.log(exists ? '✅' : '❌', path);
+}
+
+function _try<T>(fn: () => T): T
+{
+	try {
+		return fn();
+	} catch (error) {
+		console.error(error);
+	}
+	return undefined as unknown as T;
 }
