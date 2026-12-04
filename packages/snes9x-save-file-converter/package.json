@@ -1,7 +1,7 @@
 {
   "name": "snes9x-save-file-converter",
   "version": "1.0.0",
-  "description": "",
+  "description": "Convert SNES9X save states between Android and Windows formats",
   "keywords": [
     "cheat-engine",
     "luaScript",
@@ -29,6 +29,9 @@
   "sideEffects": false,
   "type": "commonjs",
   "main": "index.js",
+  "bin": {
+    "snes9x-save-file-converter": "bin/index"
+  },
   "scripts": {
     "coverage": "pnpm run test --coverage",
     "test": "echo \"Error: no test specified\"",
