@@ -89,7 +89,7 @@ function snes_update_ori_star()
 	-- 收集目標：既有編號節點直接納入；非編號節點以位址比對推回編號後納入，
 	-- 並自動補上編號。編號寫入失敗則不納入，避免留下「已更新卻仍無編號」
 	-- 的節點；位址也比對不出來者列入 unresolved，不動它。
-	local list, updated, renamed, unresolved = {}, 0, 0, 0
+	local list, synced, renamed, unresolved = {}, 0, 0, 0
 	for _, ch in ipairs(children) do
 		if ch ~= tmpl then
 			local desc = rp_desc(ch)
@@ -123,7 +123,7 @@ function snes_update_ori_star()
 		local ok = c:try(function()
 			rt_sync_subtree(c, ENUM_NT_TAGS.MemoryRecord, plan, t.rec, delta, ORI_STRIDE, {})
 		end)
-		if ok then updated = updated + 1 end
+		if ok then synced = synced + 1 end
 	end
 
 	-- 收尾驗證：重新清點每個目標的葉子欄位數，須與模板一致（語意驗證，
@@ -134,8 +134,8 @@ function snes_update_ori_star()
 	end
 
 	local report = string.format(
-		"ori_star_updated=%d/%d renamed=%d unresolved=%d fields_created=%d fields_updated=%d removed=%d skipped_fields=%d mismatch=%d errors=%d%s",
-		updated, #list, renamed, unresolved, c.created, c.updated, c.removed, skipped, mismatch, c.errors, c:error_suffix())
+		"ori_star_synced=%d/%d renamed=%d unresolved=%d fields_created=%d fields_written=%d fields_changed=%d removed=%d skipped_fields=%d mismatch=%d errors=%d%s",
+		synced, #list, renamed, unresolved, c.created, c.written, c.changed, c.removed, skipped, mismatch, c.errors, c:error_suffix())
 	oriLog:log_info("done", report)
 	return report
 end

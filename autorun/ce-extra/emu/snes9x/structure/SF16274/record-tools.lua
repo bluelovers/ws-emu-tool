@@ -88,9 +88,10 @@ function rt_topmost(records)
 	return out
 end
 
--- 同步計數器：建立／更新／刪除／錯誤統一計數；try 包裝失敗只計錯不中斷。
+-- 同步計數器：建立／寫入／變更／刪除／錯誤統一計數；try 包裝失敗只計錯不中斷。
+-- written 數「實際執行的原位寫入」，changed 數「寫入前比對出確有差異」者。
 function rt_counter()
-	local c = { created = 0, updated = 0, errors = 0, first_error = nil, removed = 0, removed_total = 0 }
+	local c = { created = 0, written = 0, changed = 0, errors = 0, first_error = nil, removed = 0, removed_total = 0 }
 
 	-- 記錄一次失敗（保留第一則錯誤訊息）。
 	function c:fail(e)
@@ -118,10 +119,10 @@ function rt_counter()
 		return ok
 	end
 
-	-- 嘗試更新：成功另計入 updated。
-	function c:try_update(fn)
+	-- 嘗試原位寫入：成功另計入 written。
+	function c:try_write(fn)
 		local ok = self:try(fn)
-		if ok then self.updated = self.updated + 1 end
+		if ok then self.written = self.written + 1 end
 		return ok
 	end
 
@@ -146,14 +147,33 @@ function rt_header_spec(desc, floor)
 	return rt_group_spec(desc, nil, floor)
 end
 
+-- 比對欲寫入的 spec 與既有記錄：只比非 nil 的鍵（nil 代表 nt_write 不會碰該
+-- 欄位），任一鍵不同即視為有變更；比對不到者一律當作有變更，寧可多計不漏。
+local function rt_spec_differs(current, want)
+	for k, v in pairs(want) do
+		if v ~= nil and current[k] ~= v then return true end
+	end
+	return false
+end
+
+-- 讀既有記錄並判斷與欲寫入 spec 是否有差異；讀取失敗一律回傳 true（視為有
+-- 變更），避免把差異誤報成相同。
+local function rt_is_changed(tag, rec, spec)
+	local ok, current = pcall(nt_read, tag, rec)
+	if not ok then return true end
+	return rt_spec_differs(current, spec)
+end
+
 -- 原位更新否則建立：existing 非 nil 時原位寫入 spec 並掛到 parent；
 -- 否則在 parent 下建立（parent 為 nil 時不建立，回傳 nil）。
--- 回傳 record；更新／建立與失敗皆計入 c，不中斷後續。
+-- 回傳 record；寫入／變更／建立與失敗皆計入 c，不中斷後續。
 function rt_ensure(c, existing, tag, spec, parent)
 	if existing ~= nil then
-		c:try_update(function()
+		c:try_write(function()
+			local changed = rt_is_changed(tag, existing, spec)
 			nt_write(tag, existing, spec)
 			rt_ensure_parent(existing, parent)
+			if changed then c.changed = c.changed + 1 end
 		end)
 		return existing
 	end
@@ -180,9 +200,11 @@ function rt_sync_children(c, tag, parent, plan, after)
 		local bucket = by_desc[tostring(item.spec.Description or "")]
 		local fr = bucket and table.remove(bucket, 1)
 		if fr ~= nil then
-			c:try_update(function()
+			c:try_write(function()
+				local changed = rt_is_changed(tag, fr, item.spec)
 				nt_write(tag, fr, item.spec)
 				if after then after(fr, item) end
+				if changed then c.changed = c.changed + 1 end
 			end)
 		else
 			c:try_create(function()

@@ -251,9 +251,9 @@ function snes_build_char_structure(opts)
 	end)
 
 	local report = string.format(
-		"groups=%d/%d characters=%d/%d fields=%d/%d created=%d updated=%d removed=%d/%d retired=%d skipped=%d errors=%d%s",
+		"groups=%d/%d characters=%d/%d fields=%d/%d created=%d written=%d changed=%d removed=%d/%d retired=%d skipped=%d errors=%d%s",
 		v_groups, groups, v_chars, count, v_fields, exp_fields,
-		c.created, c.updated, c.removed, c.removed_total, #stale, skipped, c.errors, c:error_suffix())
+		c.created, c.written, c.changed, c.removed, c.removed_total, #stale, skipped, c.errors, c:error_suffix())
 	charLog:log_info("done", report)
 	return report
 end
