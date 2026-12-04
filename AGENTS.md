@@ -140,4 +140,4 @@ dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/marked-block.lua")
 | 檔案 | 說明 |
 | :--- | :--- |
 | `test/cache/celua.txt` | Cheat Engine 官方「List of CE specific functions and variables」文件快取，記載 CE Lua API（全域函式、變數）的簽章與用途，作為 API 是否存在的查證依據。 |
-| `test/cache/lua-fn-ce.json` | CE Lua API 名稱清單（`ceApi` 陣列），供腳本比對代碼中引用的 CE API 是否屬於已知集合。 |
+| `test/cache/lua-fn-ce.json` | CE Lua API 名稱清單（`ceApi` 陣列），供腳本比對代碼中引用的 CE API 是否屬於已知集合。以及了解專案內所使用的 CE API 名稱清單 |
