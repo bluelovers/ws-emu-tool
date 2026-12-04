@@ -2,10 +2,9 @@
 /// <reference types="node" />
 
 import fs from 'node:fs';
-import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { confirm, intro, isCancel, outro, spinner, text } from '@clack/prompts';
-import { convertDirectory, LOG_FILE_NAME, toErrorMessage } from '../index';
+import { convertDirectory, toErrorMessage } from '../index';
 
 const CANCELLED_MESSAGE = 'Cancelled.';
 const DEFAULT_DIRECTORY = process.cwd();
@@ -19,8 +18,9 @@ const USAGE = [
 	'  directory        Directory containing the save files (defaults to the current directory)',
 	'',
 	'Options:',
-	'  -y, --yes        Skip the confirmation prompt',
-	'  -h, --help       Show this help',
+	'  -o, --output <dir>  Output directory (defaults to the input directory)',
+	'  -y, --yes           Skip the confirmation prompt',
+	'  -h, --help          Show this help',
 	'',
 ].join('\n');
 
@@ -28,6 +28,8 @@ interface CliArgs
 {
 	/** Directory given on the command line; absent when it should be prompted for */
 	directory: string | undefined;
+	/** Output directory given on the command line; absent when it defaults to the input directory */
+	output: string | undefined;
 	/** Skip the confirmation prompt */
 	yes: boolean;
 	/** Show usage and exit */
@@ -43,6 +45,7 @@ function parseCliArgs(argv: readonly string[]): CliArgs
 		args: argv,
 		allowPositionals: true,
 		options: {
+			output: { type: 'string', short: 'o' },
 			yes: { type: 'boolean', short: 'y', default: false },
 			help: { type: 'boolean', short: 'h', default: false },
 		},
@@ -55,6 +58,7 @@ function parseCliArgs(argv: readonly string[]): CliArgs
 
 	return {
 		directory: positionals[0],
+		output: values.output,
 		yes: values.yes === true,
 		help: values.help === true,
 	};
@@ -85,6 +89,34 @@ function validateDirectory(value: string | undefined): string
 	if (!stat.isDirectory())
 	{
 		return 'Path is not a directory';
+	}
+
+	return undefined;
+}
+
+/**
+ * Returns an error message when the value is an existing non-directory path, otherwise `undefined`;
+ * a path that does not exist yet is accepted and created during conversion.
+ */
+function validateOutputDirectory(value: string | undefined): string
+{
+	const directory = value ?? '';
+
+	if (directory.length === 0)
+	{
+		return 'Output directory is required';
+	}
+
+	try
+	{
+		if (!fs.statSync(directory).isDirectory())
+		{
+			return 'Path is not a directory';
+		}
+	}
+	catch
+	{
+		// Not existing yet: the directory is created when the conversion runs.
 	}
 
 	return undefined;
@@ -142,6 +174,16 @@ async function main(): Promise<void>
 		}
 	}
 
+	const outputDirectory = cliArgs.output ?? directory;
+
+	const outputProblem = validateOutputDirectory(outputDirectory);
+	if (outputProblem)
+	{
+		outro(`Invalid output directory: ${outputProblem}`);
+		process.exitCode = 1;
+		return;
+	}
+
 	if (!cliArgs.yes)
 	{
 		const proceed = await confirm({
@@ -161,11 +203,11 @@ async function main(): Promise<void>
 
 	try
 	{
-		const result = convertDirectory(directory);
+		const result = convertDirectory(directory, outputDirectory);
 
 		progress.stop(`${result.count} file(s) converted.`);
 
-		outro(`${result.count} file(s) converted. Read ${path.join(directory, LOG_FILE_NAME)} for details`);
+		outro(`${result.count} file(s) converted. Read ${result.logPath} for details`);
 
 		if (result.failures.length > 0)
 		{

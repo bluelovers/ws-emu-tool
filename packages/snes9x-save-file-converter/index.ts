@@ -115,8 +115,9 @@ export function formatConvertLog(entries: readonly ConvertLogEntry[]): string
  * 轉換目錄內所有符合轉換表的存檔，並依時間戳決定覆寫、寫出日誌檔。
  *
  * @param directory 含存檔的目錄
+ * @param outputDirectory 轉換結果的輸出目錄；缺省與 `directory` 相同（原地轉換），不存在時自動建立
  */
-export function convertDirectory(directory: string): ConvertDirectoryResult
+export function convertDirectory(directory: string, outputDirectory: string = directory): ConvertDirectoryResult
 {
 	const entries: ConvertLogEntry[] = [];
 	const failures: string[] = [];
@@ -129,6 +130,15 @@ export function convertDirectory(directory: string): ConvertDirectoryResult
 	catch (error)
 	{
 		throw new Error(`Unable to read directory "${directory}": ${toErrorMessage(error)}`);
+	}
+
+	try
+	{
+		fs.mkdirSync(outputDirectory, { recursive: true });
+	}
+	catch (error)
+	{
+		throw new Error(`Unable to create output directory "${outputDirectory}": ${toErrorMessage(error)}`);
 	}
 
 	for (const dirent of dirents)
@@ -145,7 +155,7 @@ export function convertDirectory(directory: string): ConvertDirectoryResult
 		}
 
 		const sourcePath = path.join(directory, dirent.name);
-		const targetPath = path.join(directory, target);
+		const targetPath = path.join(outputDirectory, target);
 
 		try
 		{
@@ -172,7 +182,7 @@ export function convertDirectory(directory: string): ConvertDirectoryResult
 	}
 
 	const log = formatConvertLog(entries);
-	const logPath = path.join(directory, LOG_FILE_NAME);
+	const logPath = path.join(outputDirectory, LOG_FILE_NAME);
 
 	try
 	{
