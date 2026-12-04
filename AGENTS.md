@@ -128,6 +128,20 @@ dofile(getCheatEngineDir() .. "autorun/ce-extra/lib/marked-block.lua")
 
 `node --run ci:build` 只是可用的建置指令，**不得擅自作為驗證手段**：未經使用者明確要求，禁止主動執行，也不得以它通過就宣稱變更已驗證。需要驗證時依任務指定的方式進行；不得自行挑選建置／測試指令充當驗證。
 
+建置過程中會一併執行環境檢查腳本（`test/scripts/ce-env.ts`），其輸出包含：
+
+- **列出 MCP Bridge Files**：列舉 MCP Bridge 根目錄下的 `AI_Context/**/*.md`，以及 `*.lua`（輸出涵蓋根目錄、`autorun/`、`MCP_Server/`、`MCP_Server/lua/` 等各層子目錄），逐一標示存在狀態。
+- **同步 celua.txt**：把 CE 官方文件 `celua.txt` 複製進 `test/cache/`，即 `test/cache/celua.txt` 的來源更新方式；`test/cache` 需重新取得來源時執行本指令即可，仍不得手動改寫快取。
+
+**例外許可：MCP Bridge 目錄** — 使用者要求操作或讀取 MCP Bridge 目錄（列舉檔案、確認說明檔／原始碼是否存在）時，**允許執行 `node --run ci:build` 作為 read/glob 的替代**，以其 MCP Bridge Files 輸出作為該目錄的檔案列舉依據（涵蓋 `AI_Context/**/*.md` 與各層 `*.lua`）；此例外僅適用於此情境，不解除上段「不得擅自執行」的約束。
+
+`cheatengine-mcp-bridge` 有兩種不同情境，不可混淆：
+
+| 情境 | 意義 | 對應方式 |
+| :--- | :--- | :--- |
+| `cheatengine-mcp-bridge`（MCP 工具情境） | 以 MCP 工具去呼叫 MCP 指令 | 依指示使用 MCP 工具，與 `ci:build` 無關 |
+| `cheatengine-mcp-bridge` 目錄（檔案情境） | 該工具的說明檔與原始碼（路徑由 `.env` 的 `CHEAT_ENGINE_MCP_BRIDGE_PATH` 指定） | 讀取／列舉可用 `node --run ci:build` 替代 read/glob |
+
 ## test/cache 目錄
 
 `test/cache/` 內放置供查證與比對用的 **唯讀快取檔**；為外部來源的落地副本，不得手動改寫內容，需更新時重新取得來源。
