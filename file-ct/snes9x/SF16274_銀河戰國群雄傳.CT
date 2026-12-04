@@ -7909,6 +7909,331 @@
               <VariableType>2 Bytes</VariableType>
               <Address>"snes9x-x64.exe"+412C04+0x7E6E3E</Address>
             </CheatEntry>
+            <CheatEntry>
+              <ID>2365</ID>
+              <Description>"旗艦 00 max"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E40</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2366</ID>
+              <Description>"艦隊型號"</Description>
+              <DropDownList DisplayValueAsItem="1">04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛
+</DropDownList>
+              <ShowAsHex>1</ShowAsHex>
+              <VariableType>Byte</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E42</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2367</ID>
+              <Description>"艦隊 01"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E43</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2368</ID>
+              <Description>"艦隊 01 max"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E45</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2369</ID>
+              <Description>"艦隊型號"</Description>
+              <DropDownList DisplayValueAsItem="1">04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛
+</DropDownList>
+              <VariableType>Byte</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E47</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2370</ID>
+              <Description>"艦隊 02"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E48</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2371</ID>
+              <Description>"艦隊 02 max"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E4A</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2372</ID>
+              <Description>"艦隊型號"</Description>
+              <DropDownList DisplayValueAsItem="1">04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛
+</DropDownList>
+              <VariableType>Byte</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E4C</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2373</ID>
+              <Description>"艦隊 03"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E4D</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2374</ID>
+              <Description>"艦隊 03 max"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E4F</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2375</ID>
+              <Description>"艦隊型號"</Description>
+              <DropDownList DisplayValueAsItem="1">04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛
+</DropDownList>
+              <VariableType>Byte</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E51</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2376</ID>
+              <Description>"艦隊 04"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E52</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2377</ID>
+              <Description>"艦隊 04 max"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E54</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2378</ID>
+              <Description>"艦隊型號"</Description>
+              <DropDownList DisplayValueAsItem="1">04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛
+</DropDownList>
+              <VariableType>Byte</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E56</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2379</ID>
+              <Description>"艦隊 05"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E57</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2380</ID>
+              <Description>"艦隊 05 max"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E59</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2381</ID>
+              <Description>"艦隊型號"</Description>
+              <DropDownList DisplayValueAsItem="1">04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛
+</DropDownList>
+              <VariableType>Byte</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E5B</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2382</ID>
+              <Description>"艦隊 06"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E5C</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2383</ID>
+              <Description>"艦隊 06 max"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E5E</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2384</ID>
+              <Description>"艦隊型號"</Description>
+              <DropDownList DisplayValueAsItem="1">04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛
+</DropDownList>
+              <VariableType>Byte</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E60</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2385</ID>
+              <Description>"艦隊 07"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E61</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2386</ID>
+              <Description>"艦隊 07 max"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E63</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2387</ID>
+              <Description>"艦隊型號"</Description>
+              <DropDownList DisplayValueAsItem="1">04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛
+</DropDownList>
+              <VariableType>Byte</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E65</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2388</ID>
+              <Description>"艦隊 08"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E66</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2389</ID>
+              <Description>"艦隊 08 max"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E68</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2390</ID>
+              <Description>"艦隊型號"</Description>
+              <DropDownList DisplayValueAsItem="1">04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛
+</DropDownList>
+              <VariableType>Byte</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E6A</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2391</ID>
+              <Description>"艦隊 09"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E6B</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2392</ID>
+              <Description>"艦隊 09 max"</Description>
+              <VariableType>2 Bytes</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E6D</Address>
+            </CheatEntry>
+            <CheatEntry>
+              <ID>2393</ID>
+              <Description>"艦隊型號"</Description>
+              <DropDownList DisplayValueAsItem="1">04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛
+</DropDownList>
+              <VariableType>Byte</VariableType>
+              <Address>"snes9x-x64.exe"+412C04+0x7E6E6F</Address>
+            </CheatEntry>
           </CheatEntries>
         </CheatEntry>
         <CheatEntry>
@@ -8123,5 +8448,60 @@ snes_update_ori_star()
 snes_update_all_records()
 
 -- END SNES9X-SHARED ===
+
+-- BEGIN DDLEditor-DEFS ===
+
+myDropDownList_Hull_Classification = [[04:大帝山
+08:威海洋
+0C:定遠
+0D:帝虎
+10:大型戰艦
+13:狼焰
+14:南蠻戰艦
+16:海賊大型
+18:大帝山二
+19:新金鋼
+1B:比督
+1C:猛虎
+1D:富獄
+00:金剛]]
+
+myDropDownListOptions_Hull_Classification = {DropDownReadOnly=false, DropDownDescriptionOnly=false, DisplayAsDropDownListItem=true}
+
+myDropDownListName_Hull_Classification = [[艦隊型號]]
+
+-- END DDLEditor-DEFS ===
+
+
+-- BEGIN DDLEditor-SHARED ===
+
+local MANAGED_PREFIX = 'myDropDownList_'
+local ddlApply = dofile(getCheatEngineDir() .. "autorun/ce-extra/plugin/DDLEditor/ddl-apply.lua")
+
+--Applies a dropdown list to the address list entries selected by a name list.
+--list holds the dropdown values.
+--listName holds Lua patterns matched against each entry's description.
+--Written as 'name:parent', it also requires the parent's description to match.
+--listOptions holds the optional display flags.
+--listTag holds the prefixed list name; its prefix is stripped into DropDownList.DDLEditorManaged.
+function addDropDownList(list,...)
+	local listName, listOptions, listTag = ...
+	local managedName = listTag and listTag:sub(#MANAGED_PREFIX + 1) or nil
+	ddlApply.apply(list, listName, listOptions, managedName)
+end
+
+-- END DDLEditor-SHARED ===
+
+
+-- BEGIN DDLEditor-SHARED-CALLS ===
+
+addDropDownList(myDropDownList_Hull_Classification,myDropDownListName_Hull_Classification,myDropDownListOptions_Hull_Classification,'myDropDownList_Hull_Classification')
+
+-- END DDLEditor-SHARED-CALLS ===
+
+
+
+
+
 </LuaScript>
 </CheatTable>
