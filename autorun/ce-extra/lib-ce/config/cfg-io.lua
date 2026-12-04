@@ -27,4 +27,16 @@ function cfgIo.saveCfgLines(filePath, lines)
 	end
 end
 
+-- 讀取 "key = value" 行的設定檔為對應表；檔案不存在或讀取失敗回傳 nil。
+function cfgIo.loadKeyValue(filePath)
+	local list = createStringlist()
+	if not list.loadFromFile(filePath) then return nil end
+	local map = {}
+	for line in list.getText():gmatch("[^\r\n]+") do
+		local key, value = line:match("^%s*(%S+)%s*=%s*(.-)%s*$")
+		if key ~= nil then map[key] = value end
+	end
+	return map
+end
+
 return cfgIo

@@ -36,6 +36,9 @@ end
 --   opts.count      建置範圍 001..count；缺省取既有最大編號，再缺省 60。
 --                   給定值小於既有編號時，超出範圍的角色會被退役移除。
 --   opts.root_desc  根分組描述，缺省 ROOT_DESC。
+--   opts.name_map   true：角色名先以 CHAR_MAP_FILE_PATH 的對應表覆蓋收割
+--                   結果，對應表為唯讀來源不寫回；缺省 false：名稱取自收割
+--                   結果，建置後寫回對應表。
 --
 -- 建置與更新規則：
 --   1. 結構：[root > 000] 的模板欄位 → [root > 其他角色 > 區段群組 > 角色]，
@@ -58,8 +61,9 @@ end
 --      失敗只計入 errors 且欄位保留，不中斷後續同步。
 --   8. 回傳字串含收尾驗證（groups/characters/fields 實際值/預期值）與建立、
 --      更新、錯誤計數。
---   9. 000 模板角色與其餘三位數編號的角色名稱對應表寫入設定檔，無描述者
---      不記錄；寫入失敗只計入 errors，不中斷收尾驗證。
+--   9. 角色對應表（編號 → 角色名稱）：缺省將建置結果寫入設定檔；opts.name_map
+--      模式改以設定檔覆蓋角色名且不寫回；無描述者不記錄；寫入失敗只計入
+--      errors，不中斷收尾驗證。
 function snes_build_char_structure(opts)
 	opts = opts or {}
 	local root_desc = opts.root_desc or ROOT_DESC
@@ -144,6 +148,20 @@ function snes_build_char_structure(opts)
 		error("opts.count must be a positive integer", 2)
 	end
 	local groups = math.ceil(count / GROUP_SIZE)
+
+	-- 名稱來源：指定對應表時以表內名稱覆蓋收割結果（對應表唯讀不寫回，
+	-- 模板 000 不更名，其描述屬各結構自身）；對應表缺失時維持收割名稱。
+	if opts.name_map then
+		local map = cfgIo.loadKeyValue(CHAR_MAP_FILE_PATH)
+		if map ~= nil then
+			for key, name in pairs(map) do
+				local idx = tonumber(key)
+				if idx ~= nil and idx >= 1 and name ~= "" then
+					names[idx] = string.format("%03d %s", idx, name)
+				end
+			end
+		end
+	end
 
 	-- 模板欄位（保持顯示順序）：計畫項含 spec 與 base 相對位址，另補 DropDownList
 	-- 節點；位址不符 base 格式者不列入計畫（由 rt_subtree_plan 計入 skipped），
@@ -249,17 +267,20 @@ function snes_build_char_structure(opts)
 
 	-- 角色對應表：編號 → 角色名稱（去除編號前綴），寫入設定檔；
 	-- 000 模板角色一併入表；無描述者（純編號）不入表；
-	-- 寫入失敗只計入 errors，不中斷收尾驗證。
-	local map_lines = {}
-	for idx = 0, count do
-		local desc = idx == 0 and tmpl_desc or char_desc(idx)
-		local name = desc:match("^%d%d%d%s*(.*)$") or desc
-		if name ~= "" then
-			map_lines[#map_lines + 1] = string.format("%03d = %s", idx, name)
+	-- name_map 讀取模式不寫回（對應表即名稱來源，寫回會覆掉其餘結構的
+	-- 000 與超出本結構 count 的條目）；寫入失敗只計入 errors，不中斷收尾驗證。
+	if not opts.name_map then
+		local map_lines = {}
+		for idx = 0, count do
+			local desc = idx == 0 and tmpl_desc or char_desc(idx)
+			local name = desc:match("^%d%d%d%s*(.*)$") or desc
+			if name ~= "" then
+				map_lines[#map_lines + 1] = string.format("%03d = %s", idx, name)
+			end
 		end
+		local okM, eM = pcall(cfgIo.saveCfgLines, CHAR_MAP_FILE_PATH, map_lines)
+		if not okM then c:fail(eM) end
 	end
-	local okM, eM = pcall(cfgIo.saveCfgLines, CHAR_MAP_FILE_PATH, map_lines)
-	if not okM then c:fail(eM) end
 
 	-- 收尾驗證：重新清點 root 子樹的區段群組、角色與欄位（驗語意，不只看呼叫成功）。
 	local v_groups, v_chars, v_fields = 0, 0, 0
