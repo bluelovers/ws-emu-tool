@@ -15,12 +15,17 @@
     "getFormCount",
     "getMainForm",
     "inputQuery",
+    "list.add",
     "list.getMemoryRecord",
+    "list.getText",
+    "list.loadFromFile",
     "messageDialog",
     "parent.add",
     "parent.insert",
     "r:delete",
     "rec:appendToEntry",
-    "rec:delete"
-  ]
+    "rec:delete",
+    "runCommand"
+  ],
+  "ceApiUnknown": []
 }

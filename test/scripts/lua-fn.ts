@@ -2,10 +2,11 @@
  * 除非執行時因為不存在 而報錯 否則不需要刪除未使用的引用
  *
  * 掃描 lua 腳本收集函數名稱並輸出 JSON：
- * `defined` 為本專案定義的函數；`ceApi` 為其餘被呼叫的名稱，視為 CE 提供的 lua API。
+ * `defined` 為本專案定義的函數；`ceApi` 為其餘被呼叫且記載於 `celua.txt` 的名稱，
+ * 未見於 `celua.txt` 的殘留名稱另存 `ceApiUnknown` 欄位。
  *
  * 呼叫名稱會先剔除註解、字串、Lua 標準庫、字串／io 方法、函數參數與本專案客製前綴，
- * 使 `ceApi` 只保留 CE 真正提供的 API。
+ * 再以 `celua-api.ts` 解析出的已知清單分欄，區分真正的 CE API 與待查項目。
  */
 import { readFile } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
@@ -13,6 +14,7 @@ import { join } from 'upath2';
 import { newJSONC } from 'jsonc-handler';
 import { outputJSON } from '@bluelovers/fs-json';
 import { globStream } from 'fast-glob';
+import { loadCeluaApiNames } from './celua-api';
 import { __TEST_CACHE, __TEST_CE_EXTRA, __TEST_TEMP } from '../__root';
 
 /** Lua 語法關鍵字：`if (x)` 這類寫法不是函數呼叫，收集時須排除 */
@@ -202,14 +204,14 @@ function splitParamNames(params: string)
 	const definedBareNames = new Set(defined.map(bareFunctionName));
 
 	/**
-	 * 扣除下列各項後的呼叫名稱，即 CE 提供的 lua API：
+	 * 扣除下列各項後的呼叫名稱：
 	 *
 	 * 1. 本專案定義（含跨模組前綴差異）與函數參數／區域變數
 	 * 2. Lua 標準庫（全域函數與命名空間）
 	 * 3. 字串／io 物件方法
 	 * 4. 本專案客製過濾前綴與名稱
 	 */
-	const ceApi = [...usedNames]
+	const ceApiResidual = [...usedNames]
 		.filter((name) =>
 		{
 			const bare = bareFunctionName(name);
@@ -228,15 +230,31 @@ function splitParamNames(params: string)
 		})
 		.sort();
 
-	console.log('files', fileCount, 'defined', defined.length, 'used', usedNames.size, 'locals', localVarNames.size, 'ceApi', ceApi.length);
+	/** `celua.txt` 記載的 CE API 名稱集合：殘留名稱據此分欄 */
+	const celuaApiNames = new Set(await loadCeluaApiNames());
+
+	/** 記載於 `celua.txt` 的已知 CE API（排序後） */
+	const ceApi: string[] = [];
+
+	/** 未見於 `celua.txt` 的殘留名稱（排序後），供人工查證 */
+	const ceApiUnknown: string[] = [];
+
+	for (const name of ceApiResidual)
+	{
+		(celuaApiNames.has(bareFunctionName(name)) ? ceApi : ceApiUnknown).push(name);
+	}
+
+	console.log('files', fileCount, 'defined', defined.length, 'used', usedNames.size, 'locals', localVarNames.size, 'celuaApi', celuaApiNames.size, 'ceApi', ceApi.length, 'ceApiUnknown', ceApiUnknown.length);
 
 	await Promise.all([
 		outputJSON(join(__TEST_CACHE, 'lua-fn.json'), {
 			defined,
-			ceApi,
+			// ceApi,
+			// ceApiUnknown,
 		}),
 		outputJSON(join(__TEST_CACHE, 'lua-fn-ce.json'), {
 			ceApi,
+			ceApiUnknown,
 		}),
 	]);
 
