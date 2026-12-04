@@ -57,6 +57,7 @@ Lua 無內建 enum，等效實作位於 `autorun/ce-extra/lib/syntax/enum.lua`�
 - **一個 enum 只涵蓋一個領域**：`ENUM_NT_TAGS` 只代表節點 tag，不兼作 record 屬性名，即使兩者字面值相同（如節點 tag `DropDownList` 與 record 屬性 `DropDownList`）。
 - **同名不同領域禁止共用 enum**：字面值相同但語意不同時，不得跨領域替換；不屬於該領域的字面值維持原樣，或另建屬於其領域的 enum。
 - **同一領域的魔術字串應改用 enum 取用**：傳給該領域 API 的字面值（如 `nt_read` / `nt_write` / `rt_ensure` 的 tag）改寫為 `ENUM_NT_TAGS.X`，使拼錯或引用未註冊值在讀取當下拋錯，而非靜默傳 `nil`。
+- **成員註解撰寫於其上**：enum 與以陣列表示的枚舉，其成員一律將註解撰寫在成員正上方，寫該成員的語意與行為事實（參考 `autorun/ce-extra/lib-ce/node-type/field-kind.lua` 與 `field-form.lua` 的成員註解）。
 - **快照語意**：enum 由來源表的鍵自動建立並凍結，事後新增的來源鍵需重新執行建立處才會反映。
 - **唯讀**：enum 不可寫入或就地擴充；需新增成員時改動來源表後重建。
 
