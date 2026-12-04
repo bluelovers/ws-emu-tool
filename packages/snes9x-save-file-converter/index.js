@@ -77,8 +77,9 @@ function formatConvertLog(entries) {
  * 轉換目錄內所有符合轉換表的存檔，並依時間戳決定覆寫、寫出日誌檔。
  *
  * @param directory 含存檔的目錄
+ * @param outputDirectory 轉換結果的輸出目錄；缺省與 `directory` 相同（原地轉換），不存在時自動建立
  */
-function convertDirectory(directory) {
+function convertDirectory(directory, outputDirectory = directory) {
     const entries = [];
     const failures = [];
     let dirents;
@@ -87,6 +88,12 @@ function convertDirectory(directory) {
     }
     catch (error) {
         throw new Error(`Unable to read directory "${directory}": ${toErrorMessage(error)}`);
+    }
+    try {
+        node_fs_1.default.mkdirSync(outputDirectory, { recursive: true });
+    }
+    catch (error) {
+        throw new Error(`Unable to create output directory "${outputDirectory}": ${toErrorMessage(error)}`);
     }
     for (const dirent of dirents) {
         if (!dirent.isFile()) {
@@ -97,7 +104,7 @@ function convertDirectory(directory) {
             continue;
         }
         const sourcePath = node_path_1.default.join(directory, dirent.name);
-        const targetPath = node_path_1.default.join(directory, target);
+        const targetPath = node_path_1.default.join(outputDirectory, target);
         try {
             const sourceStat = node_fs_1.default.statSync(sourcePath);
             const targetStat = node_fs_1.default.existsSync(targetPath) ? node_fs_1.default.statSync(targetPath) : undefined;
@@ -116,7 +123,7 @@ function convertDirectory(directory) {
         }
     }
     const log = formatConvertLog(entries);
-    const logPath = node_path_1.default.join(directory, exports.LOG_FILE_NAME);
+    const logPath = node_path_1.default.join(outputDirectory, exports.LOG_FILE_NAME);
     try {
         node_fs_1.default.writeFileSync(logPath, log.length > 0 ? `${log}\n` : '', 'utf8');
     }

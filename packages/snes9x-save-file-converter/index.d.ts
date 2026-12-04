@@ -54,5 +54,6 @@ export declare function formatConvertLog(entries: readonly ConvertLogEntry[]): s
  * 轉換目錄內所有符合轉換表的存檔，並依時間戳決定覆寫、寫出日誌檔。
  *
  * @param directory 含存檔的目錄
+ * @param outputDirectory 轉換結果的輸出目錄；缺省與 `directory` 相同（原地轉換），不存在時自動建立
  */
-export declare function convertDirectory(directory: string): ConvertDirectoryResult;
+export declare function convertDirectory(directory: string, outputDirectory?: string): ConvertDirectoryResult;

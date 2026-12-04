@@ -4,7 +4,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const tslib_1 = require("tslib");
 const node_fs_1 = tslib_1.__importDefault(require("node:fs"));
-const node_path_1 = tslib_1.__importDefault(require("node:path"));
 const node_util_1 = require("node:util");
 const prompts_1 = require("@clack/prompts");
 const index_1 = require("../index");
@@ -19,8 +18,9 @@ const USAGE = [
     '  directory        Directory containing the save files (defaults to the current directory)',
     '',
     'Options:',
-    '  -y, --yes        Skip the confirmation prompt',
-    '  -h, --help       Show this help',
+    '  -o, --output <dir>  Output directory (defaults to the input directory)',
+    '  -y, --yes           Skip the confirmation prompt',
+    '  -h, --help          Show this help',
     '',
 ].join('\n');
 /**
@@ -31,6 +31,7 @@ function parseCliArgs(argv) {
         args: argv,
         allowPositionals: true,
         options: {
+            output: { type: 'string', short: 'o' },
             yes: { type: 'boolean', short: 'y', default: false },
             help: { type: 'boolean', short: 'h', default: false },
         },
@@ -40,6 +41,7 @@ function parseCliArgs(argv) {
     }
     return {
         directory: positionals[0],
+        output: values.output,
         yes: values.yes === true,
         help: values.help === true,
     };
@@ -64,7 +66,27 @@ function validateDirectory(value) {
     }
     return undefined;
 }
+/**
+ * Returns an error message when the value is an existing non-directory path, otherwise `undefined`;
+ * a path that does not exist yet is accepted and created during conversion.
+ */
+function validateOutputDirectory(value) {
+    const directory = value !== null && value !== void 0 ? value : '';
+    if (directory.length === 0) {
+        return 'Output directory is required';
+    }
+    try {
+        if (!node_fs_1.default.statSync(directory).isDirectory()) {
+            return 'Path is not a directory';
+        }
+    }
+    catch {
+        // Not existing yet: the directory is created when the conversion runs.
+    }
+    return undefined;
+}
 async function main() {
+    var _a;
     let cliArgs;
     try {
         cliArgs = parseCliArgs(process.argv.slice(2));
@@ -101,6 +123,13 @@ async function main() {
             return;
         }
     }
+    const outputDirectory = (_a = cliArgs.output) !== null && _a !== void 0 ? _a : directory;
+    const outputProblem = validateOutputDirectory(outputDirectory);
+    if (outputProblem) {
+        (0, prompts_1.outro)(`Invalid output directory: ${outputProblem}`);
+        process.exitCode = 1;
+        return;
+    }
     if (!cliArgs.yes) {
         const proceed = await (0, prompts_1.confirm)({
             message: 'Convert save files based on timestamps? Always backup first.',
@@ -114,9 +143,9 @@ async function main() {
     const progress = (0, prompts_1.spinner)();
     progress.start('Converting save files...');
     try {
-        const result = (0, index_1.convertDirectory)(directory);
+        const result = (0, index_1.convertDirectory)(directory, outputDirectory);
         progress.stop(`${result.count} file(s) converted.`);
-        (0, prompts_1.outro)(`${result.count} file(s) converted. Read ${node_path_1.default.join(directory, index_1.LOG_FILE_NAME)} for details`);
+        (0, prompts_1.outro)(`${result.count} file(s) converted. Read ${result.logPath} for details`);
         if (result.failures.length > 0) {
             process.stderr.write(`\n${result.failures.length} file(s) failed to convert:\n`);
             for (const failure of result.failures) {
