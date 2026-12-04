@@ -23,29 +23,42 @@ ENUM_LOG_LEVELS = logEnum.enumCreate({
 -- 實例建立後可調整的設定欄位：目前只開放 enabled，其餘待擴充。
 local ENUM_LOG_SETTABLE = logEnum.enumCreate({ enabled = true }, "LOG_SETTABLE")
 
--- 等級標籤反查（數值 → 標籤）：供日誌行標示所屬等級，亦作為數值等級的合法集合。
-local log_level_label = {}
+-- 等級標籤反查（數值 → 標籤文字）：供日誌行標示所屬等級，亦作為數值等級的合法集合。
+local log_level_text = {}
 for k, v in logEnum.enumPairs(ENUM_LOG_LEVELS) do
-	log_level_label[v] = string.upper(k)
+	log_level_text[v] = string.upper(k)
 end
 
--- 系統層設定：enabled 為開關、level 為等級門檻、timestamp 控制時間標記。
--- 以全域表保存，重複 dofile 載入時沿用既有設定；前綴屬實例層，不在其中。
+-- 系統層設定：prefix 為行前綴、enabled 為開關、level 為等級門檻、timestamp
+-- 控制時間標記、level_label 控制是否標示等級。以全域表保存，重複 dofile
+-- 載入時沿用既有設定。
 LOG_STATE = LOG_STATE or {
+	prefix = "",
 	enabled = true,
 	level = ENUM_LOG_LEVELS.info,
 	timestamp = true,
+	level_label = true,
 }
 
 -- 解讀等級：成員名（"info"）與其數值都須落在 Enum 內；未知名稱或數值拋錯，
 -- 避免呼叫端以任意數字繞過 Enum 這個單一事實來源。
 local function log_level_of(level)
 	if type(level) == "number" then
-		if log_level_label[level] ~= nil then return level end
+		if log_level_text[level] ~= nil then return level end
 	elseif type(level) == "string" and logEnum.enumHas(ENUM_LOG_LEVELS, level) then
 		return ENUM_LOG_LEVELS[level]
 	end
 	error("unknown log level: " .. tostring(level), 2)
+end
+
+-- 套用兩層共用的設定欄位（prefix / enabled / level / timestamp / level_label）
+-- 到 target：opts 未給定的欄位維持 target 原值，level 經 Enum 解讀。
+local function log_apply_settings(target, opts)
+	if opts.prefix ~= nil then target.prefix = tostring(opts.prefix) end
+	if opts.enabled ~= nil then target.enabled = not not opts.enabled end
+	if opts.level ~= nil then target.level = log_level_of(opts.level) end
+	if opts.timestamp ~= nil then target.timestamp = not not opts.timestamp end
+	if opts.level_label ~= nil then target.level_label = not not opts.level_label end
 end
 
 -- 實例的生效設定：實例有指定者優先，否則沿用系統層 LOG_STATE 同名欄位。
@@ -61,10 +74,13 @@ local function log_format(inst, level, msg)
 	if log_effective(inst, "timestamp") then
 		out[#out + 1] = "[" .. os.date("%H:%M:%S") .. "]"
 	end
-	if inst.prefix ~= nil and inst.prefix ~= "" then
-		out[#out + 1] = "[" .. inst.prefix .. "]"
+	local prefix = log_effective(inst, "prefix") or ""
+	if prefix ~= "" then
+		out[#out + 1] = "[" .. prefix .. "]"
 	end
-	out[#out + 1] = "[" .. log_level_label[level] .. "]"
+	if log_effective(inst, "level_label") then
+		out[#out + 1] = "[" .. log_level_text[level] .. "]"
+	end
 	out[#out + 1] = msg
 	return table.concat(out, " ")
 end
@@ -85,28 +101,27 @@ end
 -- 讀取系統層設定快照；log_setup 只寫入，讀取一律走此函式。
 function log_config()
 	return {
+		prefix = LOG_STATE.prefix,
 		enabled = LOG_STATE.enabled,
 		level = LOG_STATE.level,
 		timestamp = LOG_STATE.timestamp,
+		level_label = LOG_STATE.level_label,
 	}
 end
 
--- 設定系統層日誌：opts 未給定的欄位維持原值，level 可給成員名或數值。
+-- 設定系統層日誌：接受 prefix / enabled / level / timestamp / level_label，
+-- opts 未給定的欄位維持原值，level 可給成員名或數值。
 function log_setup(opts)
 	if opts == nil then return end
-	if opts.enabled ~= nil then LOG_STATE.enabled = not not opts.enabled end
-	if opts.level ~= nil then LOG_STATE.level = log_level_of(opts.level) end
-	if opts.timestamp ~= nil then LOG_STATE.timestamp = not not opts.timestamp end
+	log_apply_settings(LOG_STATE, opts)
 end
 
--- 建立日誌實例：prefix 為行前綴，標示日誌來源（取函式或模組名稱）；
--- enabled / level / timestamp 為實例層設定，未給定者沿用系統層 LOG_STATE。
+-- 建立日誌實例：prefix 為行前綴，標示日誌來源（取函式或模組名稱）。
+-- prefix / enabled / level / timestamp / level_label 未給定者沿用 LOG_STATE。
 function log_create(opts)
 	opts = opts or {}
-	local inst = { prefix = tostring(opts.prefix or "") }
-	if opts.enabled ~= nil then inst.enabled = not not opts.enabled end
-	if opts.level ~= nil then inst.level = log_level_of(opts.level) end
-	if opts.timestamp ~= nil then inst.timestamp = not not opts.timestamp end
+	local inst = {}
+	log_apply_settings(inst, opts)
 
 	-- 各等級的日誌行：等級差異只在傳給 log_emit 的 Enum 成員，其餘行為一致。
 	function inst:log_error(...) return log_emit(self, ENUM_LOG_LEVELS.error, ...) end
