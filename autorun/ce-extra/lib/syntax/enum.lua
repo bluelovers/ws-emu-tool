@@ -77,7 +77,12 @@ function enum.enumCreate(tbl, name)
 	local source = tableCommon.shallowCopy(tbl)
 	local proxy = setmetatable({}, {
 		__index = function(_, key)
-			error(enumMissingField(name, key), 2)
+			--Read through to the frozen source; raise only on an unknown key.
+			local value = source[key]
+			if value == nil then
+				error(enumMissingField(name, key), 2)
+			end
+			return value
 		end,
 		__newindex = function()
 			error(enumReadOnly(name), 2)
