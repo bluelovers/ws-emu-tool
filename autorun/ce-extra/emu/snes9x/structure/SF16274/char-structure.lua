@@ -19,7 +19,7 @@ local GROUP_MIN_OPTION = "moManualExpandCollapse"
 local ROOT_DESC = "角色 0x50"
 -- 「其他角色」節點描述。
 local OTHERS_DESC = "其他角色"
--- 角色對應表設定檔：三位數編號 → 角色名稱，寫入 autorun/.config/snes9x/SF16274/ 下。
+-- 角色對應表設定檔：編號（含 000 模板）→ 角色名稱，寫入 autorun/.config/snes9x/SF16274/ 下。
 local CHAR_MAP_FILE_PATH = configPath.getConfigPath("char-map.cfg", "snes9x/SF16274")
 -- 區段群組描述格式 "NNN-NNN"：判定與取起始編號共用同一樣式。
 local GROUP_DESC_PATTERN = "^(%d%d%d)%-%d%d%d$"
@@ -58,8 +58,8 @@ end
 --      失敗只計入 errors 且欄位保留，不中斷後續同步。
 --   8. 回傳字串含收尾驗證（groups/characters/fields 實際值/預期值）與建立、
 --      更新、錯誤計數。
---   9. 三位數編號與角色名稱的對應表寫入設定檔，無描述者不記錄；寫入失敗
---      只計入 errors，不中斷收尾驗證。
+--   9. 000 模板角色與其餘三位數編號的角色名稱對應表寫入設定檔，無描述者
+--      不記錄；寫入失敗只計入 errors，不中斷收尾驗證。
 function snes_build_char_structure(opts)
 	opts = opts or {}
 	local root_desc = opts.root_desc or ROOT_DESC
@@ -247,11 +247,12 @@ function snes_build_char_structure(opts)
 	-- 其子層隨父記錄一併移除；淘汰欄位已在同步時直接刪除。
 	for _, r in ipairs(rt_topmost(stale)) do c:remove(r) end
 
-	-- 角色對應表：三位數編號 → 角色名稱（去除編號前綴），寫入設定檔；
-	-- 無描述者（純編號）不入表；寫入失敗只計入 errors，不中斷收尾驗證。
+	-- 角色對應表：編號 → 角色名稱（去除編號前綴），寫入設定檔；
+	-- 000 模板角色一併入表；無描述者（純編號）不入表；
+	-- 寫入失敗只計入 errors，不中斷收尾驗證。
 	local map_lines = {}
-	for idx = 1, count do
-		local desc = char_desc(idx)
+	for idx = 0, count do
+		local desc = idx == 0 and tmpl_desc or char_desc(idx)
 		local name = desc:match("^%d%d%d%s*(.*)$") or desc
 		if name ~= "" then
 			map_lines[#map_lines + 1] = string.format("%03d = %s", idx, name)
