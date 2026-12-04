@@ -89,7 +89,7 @@ _try(() =>
 	console.log('=== CE Config Files ===');
 
 	for (const path of globSync([
-		'autorun/.config/*',
+		'autorun/.config/**',
 		'autorun/**/*.cfg',
 	], {
 		onlyFiles: true,
