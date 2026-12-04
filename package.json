@@ -62,13 +62,22 @@
   },
   "dependencies": {
     "@bluelovers/fs-json": "^1.0.22",
+    "array-chunk-split": "^2.0.19",
+    "crlf-normalize": "^1.0.26",
+    "dot-values2": "^2.0.7",
     "dotenv": "^18.0.10",
+    "escape-string-regexp": "^5.0.0",
     "fast-glob": "^3.3.3",
     "fs-stat": "^1.0.31",
     "jsonc-handler": "^1.0.3",
+    "regexp-cjk": "^4.0.0",
+    "regexp-cjk-with-plugin-enabled": "^2.0.0",
+    "regexp-helper": "^2.0.0",
+    "sort-object-keys2": "^3.0.10",
     "ts-type": "^3.0.23",
     "tslib": "^2.9.1",
-    "upath2": "^3.1.28"
+    "upath2": "^3.1.28",
+    "xmlbuilder2": "^4.1.0"
   },
   "devDependencies": {
     "@bluelovers/conventional-changelog-bluelovers": "*",
