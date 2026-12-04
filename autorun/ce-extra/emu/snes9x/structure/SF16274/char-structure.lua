@@ -1,5 +1,7 @@
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/SF16274/record-tools.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/init.lua]])
+local configPath = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/config/config-path.lua]])
+local cfgIo = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/config/cfg-io.lua]])
 
 -- 角色記錄間距：分組名 ROOT_DESC（每角色 0x50 byte，由既有位址反推驗證）。
 local CHAR_STRIDE = 0x50
@@ -17,6 +19,8 @@ local GROUP_MIN_OPTION = "moManualExpandCollapse"
 local ROOT_DESC = "角色 0x50"
 -- 「其他角色」節點描述。
 local OTHERS_DESC = "其他角色"
+-- 角色對應表設定檔：三位數編號 → 角色名稱，寫入 autorun/.config/snes9x/SF16274/ 下。
+local CHAR_MAP_FILE_PATH = configPath.getConfigPath("char-map.cfg", "snes9x/SF16274")
 -- 區段群組描述格式 "NNN-NNN"：判定與取起始編號共用同一樣式。
 local GROUP_DESC_PATTERN = "^(%d%d%d)%-%d%d%d$"
 -- 本模組的日誌實例：前綴標示日誌來源，設定未指定者沿用系統層。
@@ -54,6 +58,8 @@ end
 --      失敗只計入 errors 且欄位保留，不中斷後續同步。
 --   8. 回傳字串含收尾驗證（groups/characters/fields 實際值/預期值）與建立、
 --      更新、錯誤計數。
+--   9. 三位數編號與角色名稱的對應表寫入設定檔，無描述者不記錄；寫入失敗
+--      只計入 errors，不中斷收尾驗證。
 function snes_build_char_structure(opts)
 	opts = opts or {}
 	local root_desc = opts.root_desc or ROOT_DESC
@@ -125,6 +131,11 @@ function snes_build_char_structure(opts)
 			end
 		end
 	end)
+
+	-- 角色描述來源：收割到的既有描述（含編號前綴）優先，未收割者補三位數編號。
+	local function char_desc(idx)
+		return names[idx] or string.format("%03d", idx)
+	end
 
 	-- 重建範圍：opts.count 優先，其次既有最大編號，最後 DEFAULT_COUNT。
 	local count = opts.count or (max_idx > 0 and max_idx) or DEFAULT_COUNT
@@ -220,7 +231,7 @@ function snes_build_char_structure(opts)
 
 		for idx = g_from, g_to do
 			charLog:log_beat(beat)
-			local desc = names[idx] or string.format("%03d", idx)
+			local desc = char_desc(idx)
 			local ce = exist_chars[idx]
 			local c_rec = rt_ensure(c, ce ~= nil and ce.rec or nil, ENUM_NT_TAGS.MemoryRecord,
 				header_spec(desc), g_rec)
@@ -235,6 +246,19 @@ function snes_build_char_structure(opts)
 	-- 退役：只刪退役集合中最上層者（超出範圍角色／非預期群組），
 	-- 其子層隨父記錄一併移除；淘汰欄位已在同步時直接刪除。
 	for _, r in ipairs(rt_topmost(stale)) do c:remove(r) end
+
+	-- 角色對應表：三位數編號 → 角色名稱（去除編號前綴），寫入設定檔；
+	-- 無描述者（純編號）不入表；寫入失敗只計入 errors，不中斷收尾驗證。
+	local map_lines = {}
+	for idx = 1, count do
+		local desc = char_desc(idx)
+		local name = desc:match("^%d%d%d%s*(.*)$") or desc
+		if name ~= "" then
+			map_lines[#map_lines + 1] = string.format("%03d = %s", idx, name)
+		end
+	end
+	local okM, eM = pcall(cfgIo.saveCfgLines, CHAR_MAP_FILE_PATH, map_lines)
+	if not okM then c:fail(eM) end
 
 	-- 收尾驗證：重新清點 root 子樹的區段群組、角色與欄位（驗語意，不只看呼叫成功）。
 	local v_groups, v_chars, v_fields = 0, 0, 0
