@@ -12,7 +12,8 @@
 -- （names pattern 會命中所有同 desc record，型別不一時套用會誤傷）。
 -- 目標名單取該 record 的 Description，以 rp_plain_pattern 轉為精確比對 pattern。
 --
--- 依賴 record-path（rp_*）、LuaScript（getLuaScriptLines）、marked-block；
+-- 依賴 record-path（rp_*）、LuaScript（getLuaScriptLines）、plugin/DDLEditor/ddl-common.lua、
+-- lib/text/text-common.lua；
 -- 呼叫端未先載入時自行補載。
 --
 -- 用法：
@@ -22,26 +23,15 @@
 --   -- opts.write = false 時只組定義不寫入主腳本。
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/LuaScript.lua]])
-local markedBlock = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/marked-block.lua]])
+local ddlCommon = dofile(getCheatEngineDir() .. [[autorun/ce-extra/plugin/DDLEditor/ddl-common.lua]])
+local textCommon = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/text/text-common.lua]])
 
--- 主腳本中 DDLEditor 定義區塊的標記名（同 plugin/DDLEditor/main.lua）。
-local DEFS_BLOCK_NAME = 'DDLEditor-DEFS'
--- DDLEditor 預設前綴；DDLEditor 已載入時以其當前值為準（設定檔可改前綴）。
-local DEFAULT_PREFIX = 'myDropDownList_'
-local DEFAULT_NAMES_PREFIX = 'myDropDownListName_'
-local DEFAULT_OPTIONS_PREFIX = 'myDropDownListOptions_'
-
--- 取當前三前綴。
+-- 取當前三前綴：DDLEditor 已載入時以其當前值為準（設定檔可改前綴），否則用預設值。
 local function current_prefixes()
 	if type(DDLEditor) == 'table' and DDLEditor.Prefix ~= nil then
 		return DDLEditor.Prefix, DDLEditor.NamesPrefix, DDLEditor.OptionsPrefix
 	end
-	return DEFAULT_PREFIX, DEFAULT_NAMES_PREFIX, DEFAULT_OPTIONS_PREFIX
-end
-
--- 換行正規化，供清單內容跨來源（主腳本／record）比對。
-local function norm(s)
-	return (tostring(s):gsub("\r\n", "\n"))
+	return ddlCommon.DEFAULT_PREFIX, ddlCommon.DEFAULT_NAMES_PREFIX, ddlCommon.DEFAULT_OPTIONS_PREFIX
 end
 
 -- 解析主腳本既有清單定義：回傳 { [name] = content }；name 不跨行，content 可跨行。
@@ -73,9 +63,9 @@ end
 
 -- 既有清單定義中是否已有相同內容。
 local function content_exists(lists, text)
-	local want = norm(text)
+	local want = textCommon.normalizeNewlines(text)
 	for _, v in pairs(lists) do
-		if norm(v) == want then return true end
+		if textCommon.normalizeNewlines(v) == want then return true end
 	end
 	return false
 end
@@ -149,7 +139,7 @@ function ddlConvert.convert(opts)
 			skipped.managed = skipped.managed + 1
 		elseif c.desc == '' then
 			skipped.no_desc = skipped.no_desc + 1
-		elseif seen[norm(c.text)] or content_exists(existing, c.text) then
+		elseif seen[textCommon.normalizeNewlines(c.text)] or content_exists(existing, c.text) then
 			skipped.exists = skipped.exists + 1
 		elseif set_size(type_sets[c.desc]) > 1 then
 			skipped.conflict = skipped.conflict + 1
@@ -166,16 +156,15 @@ function ddlConvert.convert(opts)
 				prefix .. name .. ' = [[' .. c.text .. ']]',
 				names_prefix .. name .. ' = [[' .. rp_plain_pattern(c.desc) .. ']]',
 			}
-			local ro = rp_prop(c.rec, 'DropDownReadOnly') == true
-			local do_only = rp_prop(c.rec, 'DropDownDescriptionOnly') == true
-			local disp = rp_prop(c.rec, 'DisplayAsDropDownListItem') == true
-			if ro or do_only or disp then
-				defs[#defs + 1] = options_prefix .. name .. ' = {DropDownReadOnly=' .. tostring(ro)
-					.. ', DropDownDescriptionOnly=' .. tostring(do_only)
-					.. ', DisplayAsDropDownListItem=' .. tostring(disp) .. '}'
-			end
+			local flags = {
+				readOnly = rp_prop(c.rec, ddlCommon.OPTION_FIELDS.readOnly) == true,
+				descriptionOnly = rp_prop(c.rec, ddlCommon.OPTION_FIELDS.descriptionOnly) == true,
+				displayLike = rp_prop(c.rec, ddlCommon.OPTION_FIELDS.displayLike) == true,
+			}
+			local optionsLine = ddlCommon.optionsLine(options_prefix .. name, flags)
+			if optionsLine ~= nil then defs[#defs + 1] = optionsLine end
 			definitions[#definitions + 1] = table.concat(defs, '\r\n')
-			seen[norm(c.text)] = true
+			seen[textCommon.normalizeNewlines(c.text)] = true
 			converted = converted + 1
 		end
 	end
@@ -183,21 +172,16 @@ function ddlConvert.convert(opts)
 	-- 寫入 DEFS 區塊；區塊標記損壞時不動主腳本，定義仍回傳。
 	local written, err = false, nil
 	if #definitions > 0 and opts.write ~= false then
-		local verified, verr = markedBlock.verify(text, DEFS_BLOCK_NAME)
-		if verified == nil and verr ~= 'not-found' then
-			err = 'defs block invalid: ' .. tostring(verr)
-		else
-			local content = markedBlock.get(text, DEFS_BLOCK_NAME)
-			if content == nil then content = '' end
-			local joined = table.concat(definitions, '\r\n\r\n')
-			if content ~= '' then joined = content .. '\r\n\r\n' .. joined end
-			local new_text, serr = markedBlock.set(text, DEFS_BLOCK_NAME, joined)
-			if new_text == nil then
-				err = 'defs block update failed: ' .. tostring(serr)
+		local new_text, errStage, errDetail = ddlCommon.appendDefinitions(text, definitions)
+		if new_text == nil then
+			if errStage == 'markers-invalid' then
+				err = 'defs block invalid: ' .. tostring(errDetail)
 			else
-				lines.Text = new_text
-				written = true
+				err = 'defs block update failed: ' .. tostring(errDetail)
 			end
+		else
+			lines.Text = new_text
+			written = true
 		end
 	end
 
