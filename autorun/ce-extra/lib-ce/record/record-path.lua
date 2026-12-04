@@ -25,20 +25,31 @@ function rp_rec_id(rec)
 	return rp_id(rp_prop(rec, "ID"))
 end
 
--- 改編自 findMemoryRecords：以 re（Lua pattern）與 parentId（-1 表示僅頂層）
--- 掃描整張表（al.MemoryRecord[] 涵蓋全部子層），limit 缺省表示不限筆數。
+-- 改編自 findMemoryRecords：以 re（Lua pattern）、parentId（-1 表示僅頂層）、
+-- addr（位址比對）與 fn（自訂 predicate）掃描整張表（al.MemoryRecord[] 涵蓋
+-- 全部子層），limit 缺省表示不限筆數；指定的條件彼此為 AND 關係。
+-- fn 以 pcall 呼叫，簽章 fn(rec, desc)，回傳真值代表匹配；fn 拋錯時整筆查詢
+-- 以 FN_ERROR 失敗回報，不靜默略過。
 -- 回傳 { success=true, total, limit, returned, records }，
 -- 或 { success=false, error, error_code }。
 function find_records(query)
 	query = query or {}
 	local re = query.re
 	local rawPid = query.parentId
+	local addr = query.addr
+	local fn = query.fn
 
-	if re == nil and rawPid == nil then
-		return { success = false, error = "re or parentId required", error_code = "INVALID_PARAMS" }
+	if re == nil and rawPid == nil and addr == nil and fn == nil then
+		return { success = false, error = "re, parentId, addr or fn required", error_code = "INVALID_PARAMS" }
 	end
 	if re ~= nil and type(re) ~= "string" then
 		return { success = false, error = "re must be a string", error_code = "INVALID_PARAMS" }
+	end
+	if addr ~= nil and type(addr) ~= "string" and type(addr) ~= "number" then
+		return { success = false, error = "addr must be a string or number", error_code = "INVALID_PARAMS" }
+	end
+	if fn ~= nil and type(fn) ~= "function" then
+		return { success = false, error = "fn must be a function", error_code = "INVALID_PARAMS" }
 	end
 
 	local wantedParent, topLevel = nil, false
@@ -62,6 +73,15 @@ function find_records(query)
 			if rp_prop(rec, "Parent") ~= nil then return false end
 		end
 		if re ~= nil and not string.find(desc, re) then return false end
+		if addr ~= nil then
+			local a = rp_prop(rec, "Address")
+			if a == nil or tostring(a) ~= tostring(addr) then return false end
+		end
+		if fn ~= nil then
+			local okf, pass = pcall(fn, rec, desc)
+			if not okf then return false, "fn raised: " .. tostring(pass) end
+			if not pass then return false end
+		end
 		return true
 	end
 
@@ -78,7 +98,11 @@ function find_records(query)
 		local okR, rec = pcall(function() return al.MemoryRecord[i] end)
 		if okR and rec then
 			local desc = tostring(rp_prop(rec, "Description") or "")
-			if matches(rec, desc) then
+			local hit, fn_err = matches(rec, desc)
+			if not hit and fn_err ~= nil then
+				return { success = false, error = fn_err, error_code = "FN_ERROR" }
+			end
+			if hit then
 				total = total + 1
 				if limit == nil or not (#records >= limit) then
 					records[#records + 1] = rec
@@ -96,6 +120,8 @@ end
 --   { wildcard = "*" | "**" }   明示萬用（正規化為對應萬用字串）
 --   { text = "描述" }           明示純文字，精確比對（正規化為錨定 re）
 --   { re = ..., ... }           條件物件（同 find_records 欄位）
+-- 條件物件另支援 addr（位址，字串或數字）與 fn（自訂 predicate，
+-- 簽章 fn(rec, desc)，回傳真值匹配）；各條件彼此為 AND 關係。
 -- text 與 wildcard 互斥，亦不得與 re 併用；wildcard 步驟僅允許 wildcard 鍵。
 -- 驗證：query 為非空陣列、maxDepth 為非負整數（預設 2）、步驟不得設
 -- parentId、** 不得收尾且其後僅可接條件步驟（正規化後判定）。
@@ -120,6 +146,12 @@ function rp_normalize_path(query)
 		elseif type(step) == "table" then
 			if step.parentId ~= nil then
 				return { success = false, error = "parentId is set by the path", error_code = "INVALID_PARAMS" }
+			end
+			if step.fn ~= nil and type(step.fn) ~= "function" then
+				return { success = false, error = "fn must be a function at query[" .. i .. "]", error_code = "INVALID_PARAMS" }
+			end
+			if step.addr ~= nil and type(step.addr) ~= "string" and type(step.addr) ~= "number" then
+				return { success = false, error = "addr must be a string or number at query[" .. i .. "]", error_code = "INVALID_PARAMS" }
 			end
 			local has_text = step.text ~= nil
 			local has_wc = step.wildcard ~= nil
@@ -356,6 +388,10 @@ end
 --   { wildcard = "*" | "**" }  明示萬用（與字串形式等價）
 --   { text = "描述" }          明示純文字精確比對（消解與萬用的曖昧）
 --   { re = ..., ... }          條件物件（同 find_records 查詢欄位）
+--   { addr = ... }             條件：位址字串或數字與 record 的 Address 相等
+--   { fn = function }          條件：自訂 predicate，簽章 fn(rec, desc)，回傳真值匹配
+-- 各條件欄位（re / addr / fn / text）彼此為 AND 關係；fn 拋錯時以
+-- FN_ERROR 回報，不靜默略過。
 -- 萬用限制："**" 不得為最後一步；"**" 之後僅可接條件步驟（不得接萬用）。
 -- 條件步驟沿用 find_records：第 1 步不設層級限制（scope 為 nil），
 -- 之後每步以上一步選中的 record ID 作為 parentId；同層匹配多筆時
