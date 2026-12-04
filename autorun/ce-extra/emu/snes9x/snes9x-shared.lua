@@ -1,4 +1,7 @@
 
+-- 結構腳本的日誌依賴此模組，故隨本檔一併載入。
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/util/log.lua]])
+
 -- 以下 API 由 snes9x 相關表格共用：基準位址取自 address list 中
 -- base record 的 <Address>，據此把任意模組位址改寫成 "<base>+/-0xDELTA"。
 -- 該 record 或 its Address 欄位不存在時一律拋錯，避免靜默產生錯誤位址。

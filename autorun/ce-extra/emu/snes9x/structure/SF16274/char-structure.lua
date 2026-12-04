@@ -19,6 +19,8 @@ local ROOT_DESC = "角色 0x50"
 local OTHERS_DESC = "其他角色"
 -- 區段群組描述格式 "NNN-NNN"：判定與取起始編號共用同一樣式。
 local GROUP_DESC_PATTERN = "^(%d%d%d)%-%d%d%d$"
+-- 本模組的日誌實例：前綴標示日誌來源，設定未指定者沿用系統層。
+local charLog = log_create({ prefix = "snes_build_char_structure" })
 
 -- 取區段群組描述的起始編號（"001-010" → 1）；非群組描述回傳 nil。
 local function group_from(desc)
@@ -55,6 +57,10 @@ end
 function snes_build_char_structure(opts)
 	opts = opts or {}
 	local root_desc = opts.root_desc or ROOT_DESC
+	charLog:log_info("start",
+		"root=" .. root_desc, "count=" .. tostring(opts.count or "auto"))
+	-- 心跳：收割與同步都可能耗時，間隔記錄進度以免沉默被誤判為卡死。
+	local beat = charLog:log_beat_new()
 	local root = rt_path_get({ { text = root_desc } })
 
 	-- 模板：root 下 ^000 的全部匹配中取非群組描述者（"000"／"000 名稱"）；
@@ -93,6 +99,7 @@ function snes_build_char_structure(opts)
 	local group_src_set, group_src_opts = false, nil
 	rt_each(function(rec)
 		if not rp_is_under(rec, root_id) then return end
+		charLog:log_beat(beat)
 		local desc = rp_desc(rec)
 		local idx = rt_index_of(desc)
 		if idx ~= nil and idx > 0 then
@@ -134,6 +141,10 @@ function snes_build_char_structure(opts)
 	for _, f in ipairs(template_fields) do
 		f.ddl = nt_read(ENUM_NT_TAGS.DropDownList, f.rec)
 	end
+
+	charLog:log_debug("plan", "count=" .. count,
+		"groups=" .. groups, "template=" .. tostring(tmpl_desc),
+		"fields=" .. #template_fields)
 
 	-- 保留判定：範圍內勝出角色與預期區段群組原位更新，其餘列入退役。
 	for idx, e in pairs(exist_chars) do
@@ -208,6 +219,7 @@ function snes_build_char_structure(opts)
 			group_spec(g_desc, g_opts), others_rec)
 
 		for idx = g_from, g_to do
+			charLog:log_beat(beat)
 			local desc = names[idx] or string.format("%03d", idx)
 			local ce = exist_chars[idx]
 			local c_rec = rt_ensure(c, ce ~= nil and ce.rec or nil, ENUM_NT_TAGS.MemoryRecord,
@@ -238,8 +250,10 @@ function snes_build_char_structure(opts)
 		end
 	end)
 
-	return string.format(
+	local report = string.format(
 		"groups=%d/%d characters=%d/%d fields=%d/%d created=%d updated=%d removed=%d/%d retired=%d skipped=%d errors=%d%s",
 		v_groups, groups, v_chars, count, v_fields, exp_fields,
 		c.created, c.updated, c.removed, c.removed_total, #stale, skipped, c.errors, c:error_suffix())
+	charLog:log_info("done", report)
+	return report
 end

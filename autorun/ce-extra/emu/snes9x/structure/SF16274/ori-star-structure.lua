@@ -11,6 +11,8 @@ local ORI_ROOT_DESC = "或星 (offset=0x7F7571+N*0x30)"
 local ORI_STRIDE = 0x30
 -- 模板或星編號；其位址即基準，其餘或星位址 = 模板位址 + (編號 - 模板編號) × STRIDE。
 local ORI_TEMPLATE_INDEX = "000"
+-- 本模組的日誌實例：前綴標示日誌來源，設定未指定者沿用系統層。
+local oriLog = log_create({ prefix = "snes_update_ori_star" })
 
 -- 自動補上編號：描述已有三位數前綴者替換之，否則前置 "NNN "（保留原名稱）。
 local function ori_with_index(desc, idx)
@@ -59,6 +61,8 @@ end
 -- 以模板更新既存或星；回傳字串報告（更新節點數、欄位建立／更新／刪除、
 -- 收尾驗證比對與錯誤計數）。
 function snes_update_ori_star()
+	oriLog:log_info("start",
+		"root=" .. ORI_ROOT_DESC, "template=" .. ORI_TEMPLATE_INDEX)
 	local root = rt_path_get({ { text = ORI_ROOT_DESC } })
 	local children = rt_children(root)
 	if #children == 0 then error("no or-star nodes under: " .. ORI_ROOT_DESC, 2) end
@@ -105,7 +109,16 @@ function snes_update_ori_star()
 		end
 	end
 
+	oriLog:log_debug("plan", "fields=" .. #plan,
+		"leaves=" .. expect_leaves, "targets=" .. #list)
+	if unresolved > 0 then
+		oriLog:log_warn("unresolved", "count=" .. unresolved)
+	end
+
+	-- 心跳：逐目標同步可能耗時，間隔記錄進度以免沉默被誤判為卡死。
+	local beat = oriLog:log_beat_new()
 	for _, t in ipairs(list) do
+		oriLog:log_beat(beat)
 		local delta = t.idx - tmpl_idx
 		local ok = c:try(function()
 			rt_sync_subtree(c, ENUM_NT_TAGS.MemoryRecord, plan, t.rec, delta, ORI_STRIDE, {})
@@ -120,7 +133,9 @@ function snes_update_ori_star()
 		if ori_leaf_count(t.rec) ~= expect_leaves then mismatch = mismatch + 1 end
 	end
 
-	return string.format(
+	local report = string.format(
 		"ori_star_updated=%d/%d renamed=%d unresolved=%d fields_created=%d fields_updated=%d removed=%d skipped_fields=%d mismatch=%d errors=%d%s",
 		updated, #list, renamed, unresolved, c.created, c.updated, c.removed, skipped, mismatch, c.errors, c:error_suffix())
+	oriLog:log_info("done", report)
+	return report
 end
