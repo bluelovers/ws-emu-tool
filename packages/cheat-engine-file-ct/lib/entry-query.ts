@@ -44,6 +44,14 @@ export interface IEntryQuerySuccess
 export type IEntryQueryResult = IEntryQuerySuccess | IQueryFailure;
 
 /**
+ * 判斷條目查詢結果是否失敗，並以型別守衛 (Type Guard) 收窄至失敗分支
+ */
+export function _isEntryQueryResultError(result: IEntryQueryResult): result is Exclude<IEntryQueryResult, { success: true }>
+{
+	return !result.success;
+}
+
+/**
  * 已編譯的查詢條件（正則已完成建構，供逐筆比對重複使用）
  */
 interface ICompiledEntryQuery

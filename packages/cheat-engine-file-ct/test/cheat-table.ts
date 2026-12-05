@@ -6,7 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CheatTable } from '../lib/cheat-table';
-import { EnumPathWildcard } from '../lib/cheat-path';
+import { EnumPathWildcard, _isPathQueryResultError } from '../lib/cheat-path';
+import { _isEntryQueryResultError } from '../lib/entry-query';
 import { __ROOT_WS } from '../../../__root_ws';
 
 const ctPath = path.join(__ROOT_WS, 'file-ct/snes9x/SF16274_銀河戰國群雄傳.CT');
@@ -52,13 +53,13 @@ const byAll = table.findEntries({ re: '技術力', parentId: -1 });
 console.log('[13] findEntries re+parentId AND:', byAll.success && byAll.total);
 
 const noCond = table.findEntries({});
-console.log('[14] empty query rejected:', !noCond.success && noCond.error_code);
+console.log('[14] empty query rejected:', _isEntryQueryResultError(noCond) && noCond.error_code);
 
 const fnErr = table.findEntries({ fn: () => { throw new Error('boom') } });
-console.log('[15] fn throw -> FN_ERROR:', !fnErr.success && fnErr.error_code);
+console.log('[15] fn throw -> FN_ERROR:', _isEntryQueryResultError(fnErr) && fnErr.error_code);
 
 const badRe = table.findEntries({ re: '(' });
-console.log('[16] invalid re rejected:', !badRe.success && badRe.error_code);
+console.log('[16] invalid re rejected:', _isEntryQueryResultError(badRe) && badRe.error_code);
 
 const p1 = table.findEntryByPath({ steps: [{ text: '或星資訊' }, EnumPathWildcard.SINGLE] });
 console.log('[17] path text+*:', p1.success && `${p1.depth} -> ${p1.record.description}`);
@@ -70,7 +71,7 @@ const pAll = table.findEntryByPathAll({ steps: [{ re: '技術力' }] });
 console.log('[19] path-all re:', pAll.success && `${pAll.total} results`);
 
 const pMiss = table.findEntryByPath({ steps: [{ text: '不存在的條目' }] });
-console.log('[20] path NOT_FOUND:', !pMiss.success && pMiss.error_code);
+console.log('[20] path NOT_FOUND:', _isPathQueryResultError(pMiss) && pMiss.error_code);
 
 const qText = table.findEntryByPath({ steps: [{ text: '陣營 (?)' }] });
 console.log('[21] text with ( ) ? metachars exact:', qText.success && qText.record.description);
@@ -79,7 +80,7 @@ const qText2 = table.findEntryByPath({ steps: [{ text: '建造 建有數量 +6 (
 console.log('[22] text with + ( ) metachars exact:', qText2.success && qText2.record.description);
 
 const qAnchored = table.findEntryByPath({ steps: [{ text: '陣營 (' }] });
-console.log('[23] partial text not over-matched:', !qAnchored.success && qAnchored.error_code);
+console.log('[23] partial text not over-matched:', _isPathQueryResultError(qAnchored) && qAnchored.error_code);
 
 const qRe = table.findEntries({ re: '體力 \\(攻方' });
 console.log('[24] re treats .+? etc as regex:', qRe.success && `${qRe.total} -> ${qRe.records[0]?.description}`);
@@ -88,7 +89,7 @@ const qReDot = table.findEntries({ re: '陣營.' });
 console.log('[25] re unescaped . matches one char:', qReDot.success && qReDot.total);
 
 const qReBad = table.findEntries({ re: '陣營 (?)' });
-console.log('[26] re unescaped ( ? rejected:', !qReBad.success && qReBad.error_code);
+console.log('[26] re unescaped ( ? rejected:', _isEntryQueryResultError(qReBad) && qReBad.error_code);
 
 if (!same || top.length === 0 || !group || !leaf
 	|| !byRe.success || byRe.total === 0

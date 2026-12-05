@@ -1,6 +1,6 @@
 import type { CheatEntry } from './cheat-entry';
 import type { CheatTable } from './cheat-table';
-import { findEntryConditions } from './entry-query';
+import { findEntryConditions, _isEntryQueryResultError } from './entry-query';
 import type { IEntryQuery } from './entry-query';
 import { EnumQueryErrorCode, type IQueryFailure } from './query-error';
 import { buildZhTextPattern, compileZhRegExp } from './regexp/zh-regexp';
@@ -144,6 +144,14 @@ export type IPathQueryResult = IPathQuerySuccess | IPathQueryFailure;
 export type IPathQueryAllResult = IPathQueryAllSuccess | IPathQueryFailure;
 
 /**
+ * 判斷路徑查詢結果（單筆或全數）是否失敗，並以型別守衛 (Type Guard) 收窄至失敗分支
+ */
+export function _isPathQueryResultError(result: IPathQueryResult | IPathQueryAllResult): result is Exclude<IPathQueryResult | IPathQueryAllResult, { success: true }>
+{
+	return !result.success;
+}
+
+/**
  * 正規化後的萬用步驟
  */
 export interface INormWildcardStep
@@ -174,6 +182,14 @@ export type INormStep = INormWildcardStep | INormConditionStep;
 export type INormalizeResult =
 	| { ok: true, steps: INormStep[], maxDepth: number }
 	| { ok: false, error: string }
+
+/**
+ * 判斷路徑標準化結果是否失敗，並以型別守衛 (Type Guard) 收窄至失敗分支
+ */
+export function _isNormalizeResultError(result: INormalizeResult): result is Exclude<INormalizeResult, { ok: true }>
+{
+	return !result.ok;
+}
 
 /**
  * 標準化單一步驟：統一為萬用或條件正規形，並完成該步驟的入場驗證
@@ -311,7 +327,7 @@ export function normalizePathQuery(query: IPathQuery): INormalizeResult
 	for (let i = 0; i < query.steps.length; i++)
 	{
 		const normalized = normalizePathStep(query.steps[i], i + 1);
-		if (!normalized.ok)
+		if (_isNormalizeResultError(normalized))
 		{
 			return normalized
 		}
@@ -593,7 +609,7 @@ class PathQueryRunner
 		}
 
 		const found = findEntryConditions(this.table, cond);
-		if (!found.success)
+		if (_isEntryQueryResultError(found))
 		{
 			this.failure = { error: found.error, error_code: found.error_code };
 			return false
@@ -657,7 +673,7 @@ class PathQueryRunner
 function runPathQuery(table: CheatTable, query: IPathQuery, all: boolean): IPathQueryResult | IPathQueryAllResult
 {
 	const norm = normalizePathQuery(query);
-	if (!norm.ok)
+	if (_isNormalizeResultError(norm))
 	{
 		return { success: false, error: norm.error, error_code: EnumQueryErrorCode.INVALID_PARAMS, path: [] }
 	}
