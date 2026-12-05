@@ -1,10 +1,17 @@
 /**
- * CE 位址切割結果：模組與以 `+` 切出的片段（尚未驗證十六進位 (Hex) 內容）
+ * CE 位址的模組名共用欄位
  */
-export interface ICeAddressSegments
+export interface ICeAddressModule
 {
 	/** 模組名（絕對位址為 undefined） */
 	module?: string,
+}
+
+/**
+ * CE 位址切割結果：模組與以 `+` 切出的片段（尚未驗證十六進位 (Hex) 內容）
+ */
+export interface ICeAddressSegments extends ICeAddressModule
+{
 	/** 以 `+` 切出的片段（可為 0 個） */
 	segments: string[],
 }
@@ -12,10 +19,8 @@ export interface ICeAddressSegments
 /**
  * CE 位址解析結果
  */
-export interface ICeAddressParsed
+export interface ICeAddressParsed extends ICeAddressModule
 {
-	/** 模組名（絕對位址為 undefined） */
-	module?: string,
 	/** 模組相對的十六進位 (Hex) 片段加總值 */
 	offset: number,
 }

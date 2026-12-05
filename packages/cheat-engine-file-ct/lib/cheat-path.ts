@@ -4,7 +4,7 @@ import { findEntryConditions, _isEntryQueryResultError } from './entry-query';
 import type { IEntryQuery } from './entry-query';
 import { EnumQueryErrorCode, type IQueryFailure } from './query-error';
 import { buildZhTextPattern, compileZhRegExp } from './regexp/zh-regexp';
-import type { ITSAnyOfUnion } from 'ts-type';
+import type { ITSAnyOfUnion, ITSPartialRecord } from 'ts-type';
 
 /**
  * 路徑萬用步驟 (Wildcard) 的字面值：`*` 匹配單層、`**` 跳過 0..maxDepth 層
@@ -42,15 +42,10 @@ export interface IPathConditionStep extends Pick<IEntryQuery, 're' | 'addr' | 'a
 /**
  * 路徑萬用步驟（僅可含 wildcard 鍵，其餘欄位以 `never` 排除）
  */
-export interface IPathWildcardStep
+export interface IPathWildcardStep extends ITSPartialRecord<keyof IPathConditionStep, never>
 {
 	/** 萬用形式 */
 	wildcard: EnumPathWildcard,
-	text?: never,
-	re?: never,
-	addr?: never,
-	addrComputed?: never,
-	fn?: never,
 }
 
 /**
@@ -163,15 +158,12 @@ export interface INormWildcardStep
 }
 
 /**
- * 正規化後的條件步驟（text 已轉為錨定正則，fn 型別繼承 IEntryQuery）
+ * 正規化後的條件步驟（條件欄位以 `Omit` 繼承自 IEntryQuery，text 已轉為錨定正則）
  */
-export interface INormConditionStep
+export interface INormConditionStep extends Omit<IEntryQuery, 're' | 'parentId' | 'limit'>
 {
 	kind: EnumPathStepKind.CONDITION,
 	re?: RegExp,
-	addr?: string | number,
-	addrComputed?: string | number,
-	fn?: IEntryQuery['fn'],
 }
 
 /**

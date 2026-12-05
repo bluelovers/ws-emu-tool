@@ -55,16 +55,12 @@ export function _isEntryQueryResultError(result: IEntryQueryResult): result is E
 }
 
 /**
- * 已編譯的查詢條件（正則已完成建構，供逐筆比對重複使用）
+ * 已編譯的查詢條件（以 `Omit` 繼承自 IEntryQuery，正則已完成建構供逐筆比對）
  */
-interface ICompiledEntryQuery
+interface ICompiledEntryQuery extends Omit<IEntryQuery, 're'>
 {
+	/** 已編譯的正則（取代原始 re 欄位） */
 	regex?: RegExp,
-	addr?: string | number,
-	addrComputed?: string | number,
-	parentId?: number,
-	fn?: IEntryQuery['fn'],
-	limit?: number,
 }
 
 /**
