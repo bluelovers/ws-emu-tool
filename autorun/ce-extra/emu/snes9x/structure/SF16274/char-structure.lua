@@ -15,9 +15,9 @@ local TEMPLATE_INDEX = "000"
 -- 區段群組設定值來源：此群組存在時，其設定供其他區段群組繼承。
 local GROUP_SRC_DESC = "001-010"
 -- 群組標頭類 record（區段群組／其他角色／角色）寫入時的保底選項。
-local GROUP_MIN_OPTION = "moManualExpandCollapse"
+local GROUP_MIN_OPTION = ENUM_NT_GROUP_HEADER_OPTIONS.moManualExpandCollapse
 -- 區段群組（其他角色下的 001-010 等）追加的預設選項：收合時隱藏子層。
-local SEG_GROUP_OPTION = "moAlwaysHideChildren"
+local SEG_GROUP_OPTION = ENUM_NT_GROUP_HEADER_OPTIONS.moAlwaysHideChildren
 -- 區段群組保底＝GROUP_MIN_OPTION＋SEG_GROUP_OPTION（選項字串以逗號分隔供
 -- opt_parse 拆解；公用預設 GROUP_DEFAULT_OPTION 由 rt_group_spec 統一併入）。
 local SEG_GROUP_FLOOR = GROUP_MIN_OPTION .. ", " .. SEG_GROUP_OPTION

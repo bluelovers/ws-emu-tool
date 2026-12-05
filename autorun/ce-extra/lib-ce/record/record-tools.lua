@@ -125,7 +125,7 @@ function rt_counter()
 end
 
 -- 群組標頭類 record 的公用預設選項：允許手動展開與摺疊（所有分組一律含）。
-local GROUP_DEFAULT_OPTION = "moManualExpandCollapse"
+local GROUP_DEFAULT_OPTION = ENUM_NT_GROUP_HEADER_OPTIONS.moManualExpandCollapse
 
 -- 群組標頭類 spec：群組標頭 + 既有設定併入保留，一律併入公用預設
 -- GROUP_DEFAULT_OPTION，floor 為呼叫端給定的保底選項。
