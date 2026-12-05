@@ -239,11 +239,13 @@ function snes_build_char_structure(opts)
 	end
 
 	-- 欄位同步：同描述既有欄位原位更新，缺者建立，模板沒有的多餘欄位直接刪除。
-	-- 位址重基與遞迴同步由 structure-plan 的 rt_sync_subtree 處理，此處只給本結構的決策
+	-- 位址重基與遞迴同步由共用層 rt_sync_subtree 處理（spec 經 opts.plan_spec
+	-- 傳入 rt_plan_spec 重基位址），此處只給本結構的決策
 	-- （角色編號 × CHAR_STRIDE、不覆寫既有 Options、寫入後補寫 ddl）。
 	local function sync_fields(c_rec, idx)
 		rt_sync_subtree(c, ENUM_NT_TAGS.MemoryRecord, template_fields, c_rec,
-			idx, CHAR_STRIDE, { keep_options = false, after = apply_field_options })
+			idx, CHAR_STRIDE, { plan_spec = rt_plan_spec, keep_options = false,
+				after = apply_field_options })
 	end
 
 	-- 節點同步：區段群組 → 角色（收割到的名稱）→ 模板欄位（位址 + 編號 × CHAR_STRIDE）。

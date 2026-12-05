@@ -1,12 +1,15 @@
 -- record 共用工具（結構建立的機制層）：路徑查找、扁平走訪、三位數索引解讀、
 -- 掛載、退役剪枝、同步計數，以及 spec 建立／原位更新否則建立／子節點同步
--- （含依計畫順序重排）等機制；根描述、步長、模板編號與保底選項等結構決策由各
--- structure 腳本自持，描述取得一律用 record-path 的 rp_desc。
+-- （含依計畫順序重排）、計畫讀取與計畫樹套用等機制；根描述、步長、模板編號與
+-- 保底選項等結構決策由各 structure 腳本自持，位址基準與重基格式由 snes 模組
+-- 以參數／plan_spec 傳入，描述取得一律用 record-path 的 rp_desc。
 -- 依賴 record-path 的 rp_* 與 get_record_by_path、record-order 的 ro_*、
--- node-type 的 nt_* 與 opt_merge；呼叫端未先載入時自行補載。
+-- node-type 的 nt_* 與 opt_merge、lib/table 的 shallowCopy；
+-- 呼叫端未先載入時自行補載。
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-order.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/init.lua]])
+local tableCommon = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/table/table-common.lua]])
 
 -- 路徑查找（cmd_get_memory_record_by_path 方式）；query 支援 "*"／"**"
 -- 萬用、{ text = ... }／{ wildcard = ... } 明示形式與 query.maxDepth
@@ -231,4 +234,80 @@ function rt_child_by_desc(parent, desc)
 		if rp_desc(ch) == desc then return ch end
 	end
 	return nil
+end
+
+-- 讀取單層計畫：parent 的直接子記錄組成 { rec, spec, offset, children }，
+-- 模板側尚有子層者以 children 繼續往下，形成計畫樹。
+-- 葉子欄位位址不符 base 格式時略過並計入 skipped（無法重基，寫了必錯）；
+-- 群組本身沒有位址屬正常，保留且不改其 Address。
+-- base 為位址基準，由呼叫端給定（如 snes 的 base record）；回傳 plan, skipped。
+function rt_level_plan(tag, parent, base)
+	local res = find_records({ parentId = rp_rec_id(parent) })
+	if not res.success then
+		error("cannot list template fields: " .. tostring(res.error), 2)
+	end
+	local plan, skipped = {}, 0
+	for _, rec in ipairs(res.records) do
+		local spec = nt_read(tag, rec)
+		local offset = rp_offset_of(base, spec.Address)
+		local children = ro_children(rec)
+		if offset ~= nil or #children > 0 then
+			local item = { rec = rec, spec = spec, offset = offset, children = {} }
+			if #children > 0 then
+				local sub, sub_skipped = rt_level_plan(tag, rec, base)
+				item.children = sub
+				skipped = skipped + sub_skipped
+			end
+			plan[#plan + 1] = item
+		else
+			skipped = skipped + 1
+		end
+	end
+	return plan, skipped
+end
+
+-- 依計畫項組出欲寫入的 spec（通用組裝）：複製模板 spec、Description 正規化，
+-- keep_options 為 false 時清掉 Options，讓目標保留自身既有設定；
+-- 位址重基等編碼決策不入通用層，由呼叫端的 plan_spec（如 snes 的 rt_plan_spec）
+-- 併入。
+function rt_item_spec(item, keep_options)
+	local spec = tableCommon.shallowCopy(item.spec)
+	spec.Description = tostring(item.spec.Description or "")
+	if keep_options == false then spec.Options = nil end
+	return spec
+end
+
+-- 遞迴套用計畫樹：同描述原位更新、缺者建立、計畫外多餘者刪除（機制同
+-- rt_sync_children）；模板側尚有子層者，對實際對應節點繼續往下同步。
+-- index／stride 是套用端的決策（哪個索引、每格多少位址），機制在此。
+-- opts.plan_spec(item, index, stride, keep_options) → spec：計畫項 spec 組裝
+-- 方式，缺省以 rt_item_spec 通用組裝（不做位址重基）；snes 結構傳入 rt_plan_spec。
+-- opts.keep_options 為 false 時寫入前清掉 Options；opts.after(rec, item) 於
+-- 寫入／建立後呼叫，item 為計畫項（含模板原始 spec 與 rec）。
+function rt_sync_subtree(c, tag, plan, parent, index, stride, opts)
+	opts = opts or {}
+	local items = {}
+	for _, it in ipairs(plan) do
+		local spec
+		if opts.plan_spec ~= nil then
+			spec = opts.plan_spec(it, index, stride, opts.keep_options)
+		else
+			spec = rt_item_spec(it, opts.keep_options)
+		end
+		items[#items + 1] = { spec = spec, item = it }
+	end
+	local hook
+	if opts.after ~= nil then
+		local after = opts.after
+		hook = function(rec, pi) after(rec, pi.item) end
+	end
+	rt_sync_children(c, tag, parent, items, hook)
+	for _, it in ipairs(plan) do
+		if #it.children > 0 then
+			local actual = rt_child_by_desc(parent, tostring(it.spec.Description or ""))
+			if actual ~= nil then
+				rt_sync_subtree(c, tag, it.children, actual, index, stride, opts)
+			end
+		end
+	end
 end
