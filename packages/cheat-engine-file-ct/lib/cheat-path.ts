@@ -3,34 +3,31 @@ import { stripDescriptionQuote } from './text/description';
 import { buildZhTextPattern, compileZhRegExp } from './regexp/zh-regexp';
 
 /**
- * 路徑萬用步驟字面值：`*` 匹配單層、`**` 跳過 0..maxDepth 層
- * Path wildcard literals: `*` matches one level, `**` skips 0..maxDepth levels
+ * 路徑 wildcard 步驟字面值：`*` 匹配單層、`**` 跳過 0..maxDepth 層
  */
 export type IPathWildcard = '*' | '**';
 
 /**
  * 路徑條件步驟：各欄位彼此為 AND 關係，text 與 re 互斥
- * Path condition step: fields are combined with AND; text and re are mutually exclusive
  */
 export interface IPathConditionStep
 {
-	/** 描述完全比對（字面值，魔術字元自動逸出） / Exact description match (literal, metacharacters escaped automatically) */
+	/** 描述完全比對（字面值，魔術字元自動逸出）*/
 	text?: string,
-	/** 描述正則（字串以異體字相容模式建構） / Description regexp (strings built with CJK variant-compat mode) */
+	/** 描述正則（字串以異體字相容模式建構） */
 	re?: string | RegExp,
-	/** 位址完全比對 / Exact address match */
+	/** 位址完全比對 */
 	addr?: string | number,
-	/** 自訂 predicate，回傳真值匹配 / Custom predicate; truthy return matches */
+	/** 自訂 predicate，回傳真值匹配 */
 	fn?: (entry: CheatEntry, description: string) => unknown,
 }
 
 /**
- * 路徑萬用步驟（僅可含 wildcard 鍵）
- * Path wildcard step (may only contain the wildcard key)
+ * 路徑 wildcard 步驟（僅可含 wildcard 鍵）
  */
 export interface IPathWildcardStep
 {
-	/** 萬用形式 / Wildcard kind */
+	/** 萬用形式 */
 	wildcard: IPathWildcard,
 	text?: never,
 	re?: never,
@@ -39,101 +36,93 @@ export interface IPathWildcardStep
 }
 
 /**
- * 路徑步驟：字面萬用、明示萬用或條件物件
- * Path step: literal wildcard, explicit wildcard, or condition object
+ * 路徑步驟：字面萬用、明示 wildcard 或條件物件
  */
 export type IPathStep = IPathWildcard | IPathWildcardStep | IPathConditionStep;
 
 /**
  * 路徑查詢：steps 為有序步驟，maxDepth 為 `**` 的最大跳層數（預設 2）
- * Path query: ordered steps, with maxDepth as the maximum skip depth for `**` (default 2)
  */
 export interface IPathQuery
 {
-	/** 有序路徑步驟 / Ordered path steps */
+	/** 有序路徑步驟 */
 	steps: IPathStep[],
-	/** `**` 的最大跳層數（預設 2） / Maximum skip depth for `**` (default 2) */
+	/** `**` 的最大跳層數（預設 2） */
 	maxDepth?: number,
 }
 
 /**
  * 路徑單一步驟的匹配紀錄
- * Match record of a single path step
  */
 export interface IPathStepMatch
 {
-	/** 步驟序號（1-based） / Step number (1-based) */
+	/** 步驟序號（1-based） */
 	index: number,
-	/** 錨點條目（上一步選中的條目；根層為 undefined） / Anchor entry selected by the previous step (undefined at the root) */
+	/** 錨點條目（上一步選中的條目；根層為 undefined） */
 	parent?: CheatEntry,
-	/** 該步驟選中的條目（`**` 跳 0 層時為錨點本身） / Entry selected by this step (the anchor itself when `**` skips 0 levels) */
+	/** 該步驟選中的條目（`**` 跳 0 層時為錨點本身） */
 	entry?: CheatEntry,
-	/** 描述（`**` 步驟固定為哨兵值） / Description (sentinel value for `**` steps) */
+	/** 描述（`**` 步驟固定為哨兵值） */
 	description: string,
-	/** 萬用步驟類型（僅 `*` 與 `**`） / Wildcard kind (only for `*` and `**` steps) */
+	/** wildcard 步驟類型（僅 `*` 與 `**`） */
 	wildcard?: IPathWildcard,
-	/** 該步驟的候選總數（僅 `*` 與條件步驟） / Candidate count of this step (only for `*` and condition steps) */
+	/** 該步驟的候選總數（僅 `*` 與條件步驟） */
 	matched?: number,
 }
 
 /**
  * 一條完整路徑的匹配結果
- * Match result of one complete path
  */
 export interface IPathMatch
 {
-	/** 路徑深度（步驟數） / Path depth (number of steps) */
+	/** 路徑深度（步驟數） */
 	depth: number,
-	/** 逐步匹配紀錄 / Per-step match records */
+	/** 逐步匹配紀錄 */
 	path: IPathStepMatch[],
-	/** 各步驟選中的條目（萬用跳層步驟不佔位） / Entries selected by each step (wildcard skip steps do not occupy a slot) */
+	/** 各步驟選中的條目（萬用跳層步驟不佔位） */
 	records: CheatEntry[],
-	/** 最終選中的條目 / Final selected entry */
+	/** 最終選中的條目 */
 	record: CheatEntry,
 }
 
 /**
  * 路徑查詢失敗結果
- * Failed path query result
  */
 export interface IPathQueryFailure
 {
-	/** 是否成功 / Whether the query succeeded */
+	/** 是否成功 */
 	success: false,
-	/** 錯誤訊息 / Error message */
+	/** 錯誤訊息 */
 	error: string,
-	/** 錯誤代碼 / Error code */
+	/** 錯誤代碼 */
 	error_code: 'INVALID_PARAMS' | 'NOT_FOUND' | 'FN_ERROR',
-	/** 失敗時保留的最深部分路徑（驗證錯誤為空陣列） / Deepest partial path retained on failure (empty array for validation errors) */
+	/** 失敗時保留的最深部分路徑（驗證錯誤為空陣列） */
 	path: IPathStepMatch[],
 }
 
 /**
  * 單一路徑查詢結果（對應 CE get_record_by_path）
- * Single path query result (mirrors CE get_record_by_path)
  */
 export type IPathQueryResult = ({ success: true } & IPathMatch) | IPathQueryFailure;
 
 /**
  * 全部路徑查詢結果（對應 CE get_record_by_path_all；無匹配時 success=true、total=0）
- * All-paths query result (mirrors CE get_record_by_path_all; success=true with total=0 when nothing matches)
  */
 export type IPathQueryAllResult = { success: true, total: number, results: IPathMatch[] } | IPathQueryFailure;
 
 /**
  * `**` 步驟在 path 紀錄中的描述哨兵值
- * Sentinel description recorded for `**` steps
  */
 const PATH_STEP_WILDCARD_DESCRIPTION = '**';
 
-/** 正規化後的萬用步驟 / Normalized wildcard step */
+/** 正規化後的萬用步驟 */
 interface INormWildcardStep
 {
 	kind: 'wildcard',
 	wildcard: IPathWildcard,
 }
 
-/** 正規化後的條件步驟（text 已轉為錨定正則） / Normalized condition step (text converted to an anchored regexp) */
+/** 正規化後的條件步驟（text 已轉為錨定正則） */
 interface INormConditionStep
 {
 	kind: 'condition',
@@ -148,15 +137,16 @@ type INormalizeResult =
 	| { ok: true, steps: INormStep[], maxDepth: number }
 	| { ok: false, error: string }
 
+export function _isNormalizeResultError(result: INormalizeResult): result is Exclude<INormalizeResult, { ok: true }>
+{
+	return !result.ok;
+}
+
 /**
  * 路徑查詢標準化與入場驗證：統一步驟形式、預先編譯正則，並檢查萬用配置規則
  * （`**` 不得收尾、其後僅可接條件步驟；各條件欄位互斥關係同 Lua 版 rp_normalize_path）
  *
- * Normalize and validate a path query: unify step forms, pre-compile regexps, and check
- * wildcard layout rules (`**` must not end the path and may only be followed by condition steps;
- * condition field exclusivity mirrors the Lua rp_normalize_path)
- *
- * @param query - 路徑查詢 / Path query
+ * @param query - 路徑查詢
  * @returns 成功回傳正規化步驟與 maxDepth；失敗回傳錯誤訊息（error_code 一律 INVALID_PARAMS）
  */
 export function normalizePathQuery(query: IPathQuery): INormalizeResult
@@ -297,20 +287,17 @@ export function normalizePathQuery(query: IPathQuery): INormalizeResult
 
 /**
  * 路徑回溯搜尋核心：先標準化查詢，再以 DFS 回溯逐步匹配
- * （萬用與條件步驟的候選範圍、跳層規則鏡像 Lua 版 path_query：根層候選為全表扁平清單）
+ * （wildcard 與條件步驟的候選範圍、跳層規則鏡像 Lua 版 path_query：根層候選為全表扁平清單）
  *
- * Path backtracking search core: normalize the query, then DFS-match step by step
- * (candidate scopes and skip rules mirror the Lua path_query: root candidates are the flat whole table)
- *
- * @param table - 作弊表實例 / Cheat table instance
- * @param query - 路徑查詢 / Path query
- * @param all - true 收集全部完整匹配；false 取第一筆即停 / true collects all complete matches; false stops at the first
- * @returns 單筆或全部匹配結果 / Single or all match results
+ * @param table - 作弊表實例
+ * @param query - 路徑查詢
+ * @param all - true 收集全部完整匹配；false 取第一筆即停
+ * @returns 單筆或全部匹配結果
  */
 function pathSearch(table: CheatTable, query: IPathQuery, all: boolean): IPathQueryResult | IPathQueryAllResult
 {
 	const norm = normalizePathQuery(query);
-	if (!norm.ok)
+	if (_isNormalizeResultError(norm))
 	{
 		return { success: false, error: norm.error, error_code: 'INVALID_PARAMS', path: [] }
 	}
