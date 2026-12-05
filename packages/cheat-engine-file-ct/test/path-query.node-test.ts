@@ -3,7 +3,9 @@
 import { describe, test } from 'node:test';
 import type { IPathQueryResult } from '../lib/cheat-path';
 import { _isPathQueryResultError } from '../lib/cheat-path';
+import { isCeAddressComputedEqual } from '../lib/address/ce-address';
 import { _loadCheatTable } from './lib/helpers/load-cheat-table';
+import { _deriveFoldedLeaf } from './lib/helpers/derive-folded-leaf';
 import { pathQueryTestGroups } from './fixtures/path-query-test-cases';
 
 const table = _loadCheatTable();
@@ -81,4 +83,17 @@ test('全數路徑查詢', (t: test.TestContext) =>
 	t.assert.ok(result.total >= 1, '應至少 1 筆完整匹配');
 	t.assert.strictEqual(result.results.length, result.total, 'results 長度應等於 total');
 	t.assert.snapshot({ total: result.total });
+});
+
+test('路徑條件步驟的位址計算後比對', (t: test.TestContext) =>
+{
+	const target = _deriveFoldedLeaf(table);
+	t.assert.ok(target, '應存在可解析的多段位址值條目');
+
+	const result = table.findEntryByPath({ steps: [{ addrComputed: target.folded }] });
+	if (_isPathQueryResultError(result))
+	{
+		t.assert.fail(`路徑查詢應成功：${result.error}`);
+	}
+	t.assert.ok(isCeAddressComputedEqual(result.record.address, target.folded), '最終條目位址計算後應與查詢相符');
 });

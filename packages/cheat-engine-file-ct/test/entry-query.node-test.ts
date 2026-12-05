@@ -4,6 +4,7 @@ import { describe, test } from 'node:test';
 import type { IEntryQueryResult } from '../lib/entry-query';
 import { _isEntryQueryResultError } from '../lib/entry-query';
 import { _loadCheatTable } from './lib/helpers/load-cheat-table';
+import { _deriveFoldedLeaf } from './lib/helpers/derive-folded-leaf';
 import { entryQueryTestGroups } from './fixtures/entry-query-test-cases';
 
 const table = _loadCheatTable();
@@ -70,6 +71,30 @@ test('依位址精確比對', (t: test.TestContext) =>
 		t.assert.fail(`位址查詢應成功：${result.error}`);
 	}
 	t.assert.ok(result.total >= 1, '應至少匹配 1 筆');
+});
+
+test('位址計算後比對', (t: test.TestContext) =>
+{
+	const target = _deriveFoldedLeaf(table);
+	t.assert.ok(target, '應存在可解析的多段位址值條目');
+	t.assert.notStrictEqual(target.folded, target.raw, '折疊後查詢字串應與原始位址不同');
+
+	const result = table.findEntries({ addrComputed: target.folded });
+	if (_isEntryQueryResultError(result))
+	{
+		t.assert.fail(`計算後位址查詢應成功：${result.error}`);
+	}
+	t.assert.ok(result.records.some((record) => record.address === target.raw), '計算後比對應命中原始位址條目');
+});
+
+test('位址計算後比對：模組不符不命中', (t: test.TestContext) =>
+{
+	const result = table.findEntries({ addrComputed: '"__no_such_module__"+0x0' });
+	if (_isEntryQueryResultError(result))
+	{
+		t.assert.fail(`計算後位址查詢應成功：${result.error}`);
+	}
+	t.assert.strictEqual(result.total, 0, '不存在的模組不應命中任何條目');
 });
 
 test('parentId=-1 僅頂層', (t: test.TestContext) =>

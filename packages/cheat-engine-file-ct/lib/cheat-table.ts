@@ -81,8 +81,8 @@ export class CheatTable extends XMLSerialized
 	}
 
 	/**
-	 * 多條件掃描所有層級的條目（re / addr / parentId / fn 彼此為 AND 關係，
-	 * 對應 CE 位址清單的 findMemoryRecords；至少須提供一個條件）
+	 * 多條件掃描所有層級的條目
+	 * （彼此為 AND 關係，對應 CE 位址清單的 findMemoryRecords；至少須提供一個條件）
 	 *
 	 * @param query - 查詢條件
 	 * @returns 成功回傳 total/limit/returned/records，失敗回傳 error 與 error_code

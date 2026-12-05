@@ -4,6 +4,7 @@ import { findEntryConditions, _isEntryQueryResultError } from './entry-query';
 import type { IEntryQuery } from './entry-query';
 import { EnumQueryErrorCode, type IQueryFailure } from './query-error';
 import { buildZhTextPattern, compileZhRegExp } from './regexp/zh-regexp';
+import type { ITSAnyOfUnion } from 'ts-type';
 
 /**
  * 路徑萬用步驟 (Wildcard) 的字面值：`*` 匹配單層、`**` 跳過 0..maxDepth 層
@@ -29,10 +30,10 @@ export enum EnumPathStepKind
 }
 
 /**
- * 路徑條件步驟：條件欄位以 `Pick` 繼承自 IEntryQuery（單一事實來源 (SSoT)），
+ * 路徑條件步驟，
  * 另含 text 完全比對（與 re 互斥，於標準化時驗證）
  */
-export interface IPathConditionStep extends Pick<IEntryQuery, 're' | 'addr' | 'fn'>
+export interface IPathConditionStep extends Pick<IEntryQuery, 're' | 'addr' | 'addrComputed' | 'fn'>
 {
 	/** 描述完全比對（字面值，魔術字元自動逸出） */
 	text?: string,
@@ -48,6 +49,7 @@ export interface IPathWildcardStep
 	text?: never,
 	re?: never,
 	addr?: never,
+	addrComputed?: never,
 	fn?: never,
 }
 
@@ -168,6 +170,7 @@ export interface INormConditionStep
 	kind: EnumPathStepKind.CONDITION,
 	re?: RegExp,
 	addr?: string | number,
+	addrComputed?: string | number,
 	fn?: IEntryQuery['fn'],
 }
 
@@ -186,14 +189,17 @@ export type INormalizeResult =
 /**
  * 判斷路徑標準化結果是否失敗，並以型別守衛 (Type Guard) 收窄至失敗分支
  */
-export function _isNormalizeResultError(result: INormalizeResult): result is Exclude<INormalizeResult, { ok: true }>
+export function _isNormalizeResultError(result: ITSAnyOfUnion<INormalizeResult>): result is Exclude<INormalizeResult, { ok: true }>
 {
 	return !result.ok;
 }
 
 /**
  * 標準化單一步驟：統一為萬用或條件正規形，並完成該步驟的入場驗證
- * （text/re 互斥、萬用步驟僅 wildcard 鍵、fn/addr/re 型別檢查）
+ *
+ * text/re 互斥、
+ * 萬用步驟僅 wildcard 鍵、
+ * fn/addr/addrComputed 型別檢查
  *
  * @param step - 原始步驟（以 unknown 接受執行期輸入）
  * @param at - 步驟序號（1-based，用於錯誤訊息）
@@ -224,6 +230,10 @@ function normalizePathStep(step: unknown, at: number): { ok: true, step: INormSt
 	if (raw['addr'] !== undefined && typeof raw['addr'] !== 'string' && typeof raw['addr'] !== 'number')
 	{
 		return { ok: false, error: `addr must be a string or number at steps[${at}]` }
+	}
+	if (raw['addrComputed'] !== undefined && typeof raw['addrComputed'] !== 'string' && typeof raw['addrComputed'] !== 'number')
+	{
+		return { ok: false, error: `addrComputed must be a string or number at steps[${at}]` }
 	}
 
 	const text = raw['text'];
@@ -268,6 +278,7 @@ function normalizePathStep(step: unknown, at: number): { ok: true, step: INormSt
 				kind: EnumPathStepKind.CONDITION,
 				re: compileZhRegExp(buildZhTextPattern(text)),
 				addr: raw['addr'] as string | number | undefined,
+				addrComputed: raw['addrComputed'] as string | number | undefined,
 				fn: raw['fn'] as IEntryQuery['fn'],
 			},
 		}
@@ -297,6 +308,7 @@ function normalizePathStep(step: unknown, at: number): { ok: true, step: INormSt
 			kind: EnumPathStepKind.CONDITION,
 			re,
 			addr: raw['addr'] as string | number | undefined,
+			addrComputed: raw['addrComputed'] as string | number | undefined,
 			fn: raw['fn'] as IEntryQuery['fn'],
 		},
 	}
@@ -591,6 +603,10 @@ class PathQueryRunner
 		if (step.addr !== undefined)
 		{
 			cond.addr = step.addr
+		}
+		if (step.addrComputed !== undefined)
+		{
+			cond.addrComputed = step.addrComputed
 		}
 		if (step.fn !== undefined)
 		{

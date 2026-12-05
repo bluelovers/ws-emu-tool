@@ -119,7 +119,9 @@ export function setElementText<T extends IElementObjectInput>(elem: string | T, 
 }
 
 /**
- * 取得元素的文字內容，優先取得 CDATA，其次 innerText，最後回傳原始字串
+ * 取得元素的文字內容，優先取得 CDATA ($)，其次 innerText (#)；
+ * 純字串／數字節點直接轉字串，無文字內容（空元素或僅含子節點）回傳空字串
+ *
  * @param elem - 元素物件或字串
  * @returns 文字內容
  */
@@ -130,5 +132,11 @@ export function getElementText<T extends IElementObjectInput>(elem: string | T):
 		return ''
 	}
 
-	return elem['$'] ?? elem['#'] ?? elem as any
+	if (typeof elem === 'string' || typeof elem === 'number')
+	{
+		return String(elem)
+	}
+
+	const value = (elem as IElementObject)['$'] ?? (elem as IElementObject)['#'];
+	return value === undefined ? '' : String(value);
 }

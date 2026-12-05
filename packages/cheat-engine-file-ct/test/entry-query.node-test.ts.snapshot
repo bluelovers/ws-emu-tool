@@ -45,7 +45,7 @@ exports[`錯誤回報 > fn 拋錯 1`] = `
 exports[`錯誤回報 > 空查詢 1`] = `
 {
   "success": false,
-  "error": "re, parentId, addr or fn required",
+  "error": "re, parentId, addr, addrComputed or fn required",
   "error_code": "INVALID_PARAMS"
 }
 `;

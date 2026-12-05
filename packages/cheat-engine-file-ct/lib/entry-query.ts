@@ -2,6 +2,7 @@ import type { CheatEntry } from './cheat-entry';
 import type { CheatTable } from './cheat-table';
 import { EnumQueryErrorCode, type IQueryFailure } from './query-error';
 import { compileZhRegExp } from './regexp/zh-regexp';
+import { isCeAddressComputedEqual } from './address/ce-address';
 
 /**
  * 條目查詢條件，各欄位彼此為 AND 關係（對應 CE 位址清單的多條件掃描）
@@ -12,6 +13,8 @@ export interface IEntryQuery
 	re?: string | RegExp,
 	/** 位址精確比對（字串或數字） */
 	addr?: string | number,
+	/** 位址計算後比對（模組與十六進位 (Hex) 片段加總相等） */
+	addrComputed?: string | number,
 	/** 父層 ID；-1 表示僅頂層 */
 	parentId?: number,
 	/** 自訂 predicate，回傳真值匹配 */
@@ -38,7 +41,7 @@ export interface IEntryQuerySuccess
 }
 
 /**
- * 條目查詢結果：成功回傳 total/limit/returned/records，失敗回傳 error 與 error_code
+ * 條目查詢結果：成功回傳 {@link IEntryQuerySuccess}，失敗回傳 error 與 error_code
  * （失敗形狀繼承 IQueryFailure，與路徑查詢共用單一來源）
  */
 export type IEntryQueryResult = IEntryQuerySuccess | IQueryFailure;
@@ -58,6 +61,7 @@ interface ICompiledEntryQuery
 {
 	regex?: RegExp,
 	addr?: string | number,
+	addrComputed?: string | number,
 	parentId?: number,
 	fn?: IEntryQuery['fn'],
 	limit?: number,
@@ -72,11 +76,11 @@ interface ICompiledEntryQuery
  */
 function compileEntryQuery(query: IEntryQuery): { ok: true, conds: ICompiledEntryQuery } | { ok: false, error: string }
 {
-	const { re, addr, parentId, fn, limit } = query;
+	const { re, addr, addrComputed, parentId, fn, limit } = query;
 
-	if (re === undefined && addr === undefined && parentId === undefined && fn === undefined)
+	if (re === undefined && addr === undefined && addrComputed === undefined && parentId === undefined && fn === undefined)
 	{
-		return { ok: false, error: 're, parentId, addr or fn required' }
+		return { ok: false, error: 're, parentId, addr, addrComputed or fn required' }
 	}
 
 	let regex: RegExp | undefined;
@@ -102,6 +106,11 @@ function compileEntryQuery(query: IEntryQuery): { ok: true, conds: ICompiledEntr
 		return { ok: false, error: 'addr must be a string or number' }
 	}
 
+	if (addrComputed !== undefined && typeof addrComputed !== 'string' && typeof addrComputed !== 'number')
+	{
+		return { ok: false, error: 'addrComputed must be a string or number' }
+	}
+
 	if (parentId !== undefined && typeof parentId !== 'number')
 	{
 		return { ok: false, error: 'parentId must be a number' }
@@ -112,11 +121,11 @@ function compileEntryQuery(query: IEntryQuery): { ok: true, conds: ICompiledEntr
 		return { ok: false, error: 'fn must be a function' }
 	}
 
-	return { ok: true, conds: { regex, addr, parentId, fn, limit } }
+	return { ok: true, conds: { regex, addr, addrComputed, parentId, fn, limit } }
 }
 
 /**
- * 逐筆比對條件（regex / addr / fn 為 AND 關係，前項不符即不評估後項）；
+ * 逐筆比對條件（regex / addr / addrComputed / fn 為 AND 關係，前項不符即不評估後項）；
  * fn 拋錯時以 fnError 回傳，由呼叫端中止整筆掃描
  *
  * @param entry - 要比對的條目
@@ -133,6 +142,11 @@ function matchEntryConditions(entry: CheatEntry, conds: ICompiledEntryQuery): { 
 	}
 
 	if (conds.addr !== undefined && entry.address !== String(conds.addr))
+	{
+		return { pass: false }
+	}
+
+	if (conds.addrComputed !== undefined && !isCeAddressComputedEqual(entry.address, String(conds.addrComputed)))
 	{
 		return { pass: false }
 	}
@@ -156,7 +170,7 @@ function matchEntryConditions(entry: CheatEntry, conds: ICompiledEntryQuery): { 
 }
 
 /**
- * 多條件掃描所有層級的條目（re / addr / parentId / fn 彼此為 AND 關係，
+ * 多條件掃描所有層級的條目（re / addr / addrComputed / parentId / fn 彼此為 AND 關係，
  * 對應 CE 位址清單的 findMemoryRecords；至少須提供一個條件）
  *
  * @param table - 作弊表實例
