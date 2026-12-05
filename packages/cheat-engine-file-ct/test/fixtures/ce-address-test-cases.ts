@@ -1,4 +1,30 @@
-import type { ICeAddressParsed } from '../../lib/address/ce-address';
+import type { ICeAddressParsed, ICeAddressSegments } from '../../lib/address/ce-address';
+
+/**
+ * CE 位址切割測試用例
+ */
+export interface ICeAddressSplitTestCase
+{
+	/** 用例名稱 */
+	name: string,
+	/** 輸入位址 */
+	input: string,
+	/** 預期切割結果 */
+	expected: ICeAddressSegments | undefined,
+}
+
+/**
+ * CE 位址片段加總測試用例
+ */
+export interface ICeAddressSumTestCase
+{
+	/** 用例名稱 */
+	name: string,
+	/** 輸入片段 */
+	input: string[],
+	/** 預期加總值 */
+	expected: number | undefined,
+}
 
 /**
  * CE 位址解析測試用例
@@ -27,6 +53,68 @@ export interface ICeAddressEqualTestCase
 	/** 預期是否相符 */
 	expected: boolean,
 }
+
+/**
+ * splitCeAddress 測試資料集（切割層僅結構切割，不驗證片段內容）
+ */
+export const ceAddressSplitTestCases: ICeAddressSplitTestCase[] = [
+	{
+		name: '模組與多段切割',
+		input: '"snes9x-x64.exe"+412C04+0x7E6E3E',
+		expected: { module: 'snes9x-x64.exe', segments: ['412C04', '0x7E6E3E'] },
+	},
+	{
+		name: '切割不驗證片段內容',
+		input: '"mod"+zz+yy',
+		expected: { module: 'mod', segments: ['zz', 'yy'] },
+	},
+	{
+		name: '絕對位址單段',
+		input: '0x7E6E3E',
+		expected: { segments: ['0x7E6E3E'] },
+	},
+	{
+		name: '僅模組',
+		input: '"mod"',
+		expected: { module: 'mod', segments: [] },
+	},
+	{
+		name: '未閉合模組引號',
+		input: '"mod+0x1',
+		expected: undefined,
+	},
+];
+
+/**
+ * sumCeAddressSegments 測試資料集
+ */
+export const ceAddressSumTestCases: ICeAddressSumTestCase[] = [
+	{
+		name: '多段十六進位加總',
+		input: ['412C04', '0x7E6E3E'],
+		expected: 0x412C04 + 0x7E6E3E,
+	},
+	{
+		name: '零段為零',
+		input: [],
+		expected: 0,
+	},
+	{
+		name: '0x 前綴混合',
+		input: ['1', '0x2', '3'],
+		expected: 6,
+	},
+	{
+		name: '非法片段',
+		input: ['zz'],
+		expected: undefined,
+	},
+	{
+		name: '空片段',
+		input: [''],
+		expected: undefined,
+	},
+];
 
 /**
  * parseCeAddress 測試資料集
@@ -88,6 +176,12 @@ export const ceAddressParseTestCases: ICeAddressParseTestCase[] = [
  * isCeAddressComputedEqual 測試資料集
  */
 export const ceAddressEqualTestCases: ICeAddressEqualTestCase[] = [
+	{
+		name: '字串相符免計算',
+		a: 'not-hex!',
+		b: 'not-hex!',
+		expected: true,
+	},
 	{
 		name: '多段加總與單段相符',
 		a: '"snes9x-x64.exe"+412C04+0x7E6E3E',

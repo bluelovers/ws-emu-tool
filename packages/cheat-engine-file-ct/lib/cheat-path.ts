@@ -187,9 +187,24 @@ export type INormalizeResult =
 	| { ok: false, error: string }
 
 /**
+ * 單一步驟標準化結果
+ */
+export type IPathStepNormalizeResult =
+	| { ok: true, step: INormStep }
+	| { ok: false, error: string }
+
+/**
  * 判斷路徑標準化結果是否失敗，並以型別守衛 (Type Guard) 收窄至失敗分支
  */
 export function _isNormalizeResultError(result: ITSAnyOfUnion<INormalizeResult>): result is Exclude<INormalizeResult, { ok: true }>
+{
+	return !result.ok;
+}
+
+/**
+ * 判斷單一步驟標準化結果是否失敗，並以型別守衛 (Type Guard) 收窄至失敗分支
+ */
+export function _isPathStepNormalizeResultError(result: IPathStepNormalizeResult): result is Exclude<IPathStepNormalizeResult, { ok: true }>
 {
 	return !result.ok;
 }
@@ -205,7 +220,7 @@ export function _isNormalizeResultError(result: ITSAnyOfUnion<INormalizeResult>)
  * @param at - 步驟序號（1-based，用於錯誤訊息）
  * @returns 成功回傳正規形步驟，失敗回傳錯誤訊息
  */
-function normalizePathStep(step: unknown, at: number): { ok: true, step: INormStep } | { ok: false, error: string }
+function normalizePathStep(step: unknown, at: number): IPathStepNormalizeResult
 {
 	if (step === EnumPathWildcard.SINGLE || step === EnumPathWildcard.MULTI)
 	{
@@ -339,7 +354,7 @@ export function normalizePathQuery(query: IPathQuery): INormalizeResult
 	for (let i = 0; i < query.steps.length; i++)
 	{
 		const normalized = normalizePathStep(query.steps[i], i + 1);
-		if (_isNormalizeResultError(normalized))
+		if (_isPathStepNormalizeResultError(normalized))
 		{
 			return normalized
 		}

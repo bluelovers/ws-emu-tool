@@ -68,13 +68,28 @@ interface ICompiledEntryQuery
 }
 
 /**
+ * 查詢條件編譯結果
+ */
+type ICompileEntryQueryResult =
+	| { ok: true, conds: ICompiledEntryQuery }
+	| { ok: false, error: string }
+
+/**
+ * 判斷查詢條件編譯結果是否失敗，並以型別守衛 (Type Guard) 收窄至失敗分支
+ */
+function _isCompileEntryQueryError(result: ICompileEntryQueryResult): result is Exclude<ICompileEntryQueryResult, { ok: true }>
+{
+	return !result.ok;
+}
+
+/**
  * 驗證並編譯查詢條件；任一條件不合法即回傳錯誤
  * （含空條件檢查與正則建構失敗，對應 Lua 版 find_records 的入場驗證）
  *
  * @param query - 查詢條件
  * @returns 成功回傳已編譯條件，失敗回傳錯誤訊息
  */
-function compileEntryQuery(query: IEntryQuery): { ok: true, conds: ICompiledEntryQuery } | { ok: false, error: string }
+function compileEntryQuery(query: IEntryQuery): ICompileEntryQueryResult
 {
 	const { re, addr, addrComputed, parentId, fn, limit } = query;
 
@@ -180,7 +195,7 @@ function matchEntryConditions(entry: CheatEntry, conds: ICompiledEntryQuery): { 
 export function findEntryConditions(table: CheatTable, query: IEntryQuery): IEntryQueryResult
 {
 	const compiled = compileEntryQuery(query);
-	if (!compiled.ok)
+	if (_isCompileEntryQueryError(compiled))
 	{
 		return { success: false, error: compiled.error, error_code: EnumQueryErrorCode.INVALID_PARAMS }
 	}
