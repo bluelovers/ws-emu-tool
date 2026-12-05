@@ -7,8 +7,9 @@ local ENUM_NT_KINDS = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/no
 local ENUM_NT_FORMS = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/field-form.lua]])
 local enum = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/syntax/enum.lua]])
 
--- MemoryRecord Options 的已知旗標值，values 依 CE Lua 文件 AI_Context/CE_LUA_Documentation.md 收錄完整 7 個已知值。
--- 欄位 Options.values 與 opt_format 序列化引用此處；成員索引即輸出順序。
+-- MemoryRecord Options 的已知旗標值，依 CE Lua 文件 AI_Context/CE_LUA_Documentation.md 收錄完整 7 個已知值。
+-- 陣列形態：成員索引升冪即欄位 Options.values 的輸出順序，元素名稱供具名存取
+-- （ENUM_NT_GROUP_HEADER_OPTIONS.moManualExpandCollapse）。
 ENUM_NT_GROUP_HEADER_OPTIONS = enum.enumCreate({
 	-- 收合時隱藏子層
 	"moHideChildren",
@@ -37,7 +38,7 @@ NT_TYPES.MemoryRecord = {
 		{ xml = "Address",      lua = "Address",       kind = ENUM_NT_KINDS.String, form = ENUM_NT_FORMS.Elem },
 		-- CT 以 6 位 hex 文字存（如 8080FF）；CE Lua 側 Color 為 integer，寫入轉換待實測。
 		{ xml = "Color",        lua = "Color",         kind = ENUM_NT_KINDS.String, form = ENUM_NT_FORMS.Elem },
-		-- Options；已知旗標值見 ENUM_NT_OPTIONS（CE Lua 文件 AI_Context/CE_LUA_Documentation.md 收錄）
+		-- Options；已知旗標值見 ENUM_NT_GROUP_HEADER_OPTIONS（CE Lua 文件 AI_Context/CE_LUA_Documentation.md 收錄）
 		{
 			xml = "Options",
 			lua = "Options",
