@@ -7,15 +7,14 @@
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
 local enum = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/syntax/enum.lua]])
 
--- record 排序鍵領域：sort by 可取用的內建鍵，成員值即 rp_prop 的屬性名
--- （呼叫端以 ENUM_RO_SORT_BY.Id 這類成員取用，屬性名不外露為魔術字串）；
--- 取鍵函式 fn 由呼叫端自備，不屬此 enum。
+-- ro_sort_by / ro_apply_sort 的內建排序鍵，成員值為 rp_prop 的 record 屬性名：
+-- 兩者的 by 參數取用此處。
 ENUM_RO_SORT_BY = enum.enumCreate({
-	-- 依 record ID（數值升冪；無 ID 視為最小）
+	-- 依 record ID 排序
 	Id = "ID",
-	-- 依 Address 字串（字典序）
+	-- 依 Address 排序
 	Addr = "Address",
-	-- 依 Description 字串（字典序）
+	-- 依 Description 排序
 	Desc = "Description",
 }, "ENUM_RO_SORT_BY")
 
