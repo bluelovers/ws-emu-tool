@@ -8442,9 +8442,12 @@ end
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/snes9x-shared.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/SF16274/char-structure.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/SF16274/ori-star-structure.lua]])
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/SF16274/fleet-structure.lua]])
 
 snes_build_char_structure()
 snes_update_ori_star()
+snes_build_fleet_structure()
+
 snes_update_all_records()
 
 -- END SNES9X-SHARED ===
