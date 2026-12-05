@@ -1,10 +1,12 @@
 -- 結構建立的 record 共用工具：路徑查找、扁平走訪、三位數索引解讀、掛載、
--- 子層列舉、退役剪枝、同步計數，以及 spec 建立／原位更新否則建立／
--- 子節點同步與順序對齊等機制；根描述、步長、模板編號與保底選項等結構決策由各
+-- 退役剪枝、同步計數，以及 spec 建立／原位更新否則建立／子節點同步
+-- （含依計畫順序重排）等機制；根描述、步長、模板編號與保底選項等結構決策由各
 -- structure 腳本自持，描述取得一律用 record-path 的 rp_desc。
--- 依賴 record-path 的 rp_* 與 get_record_by_path、node-type 的 nt_* 與 opt_merge、
--- lib/table 的 shallowCopy；呼叫端未先載入時自行補載。
+-- 依賴 record-path 的 rp_* 與 get_record_by_path、record-order 的 ro_*、
+-- node-type 的 nt_* 與 opt_merge、lib/table 的 shallowCopy；
+-- 呼叫端未先載入時自行補載。
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-path.lua]])
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-order.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/init.lua]])
 local tableCommon = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/table/table-common.lua]])
 -- 依賴 snes9x 的基準位址與位址重基（rt_subtree_plan / rt_plan_spec）。
@@ -47,20 +49,6 @@ function rt_ensure_parent(rec, parent)
 	local cid, pid = rp_rec_id(cur), rp_rec_id(parent)
 	if cid ~= nil and cid == pid then return end
 	rec:appendToEntry(parent)
-end
-
--- 子記錄清單：以 Count/Child[] 直取，不依賴 record ID。
-function rt_children(rec)
-	local out = {}
-	local okC, n = pcall(function() return rec.Count end)
-	if not okC or type(n) ~= "number" or n <= 0 then return out end
-	local ok0, ch0 = pcall(function() return rec.Child[0] end)
-	local base = (ok0 and ch0 ~= nil) and 0 or 1
-	for i = base, base + n - 1 do
-		local ok, ch = pcall(function() return rec.Child[i] end)
-		if ok and ch then out[#out + 1] = ch end
-	end
-	return out
 end
 
 -- 退役剪枝：只保留集合中最上層者（父已在集合內者由父的刪除一併移除）；
@@ -187,12 +175,12 @@ end
 
 -- 子節點同步：依計畫對應既有子節點——同描述原位更新、缺者建立、計畫外
 -- 多餘者直接刪除；計畫項目以 spec.Description 對應，spec 寫入節點，
--- after(rec, item) 於寫入後補寫（可 nil）。完成後以 rt_align_children
+-- after(rec, item) 於寫入後補寫（可 nil）。完成後以 ro_apply_order
 -- 將子節點順序對齊計畫（新增節點原生接在末尾，需重掛到位）。
 -- 失敗只計錯不中斷。
 function rt_sync_children(c, tag, parent, plan, after)
 	local by_desc = {}
-	for _, ch in ipairs(rt_children(parent)) do
+	for _, ch in ipairs(ro_children(parent)) do
 		local d = rp_desc(ch)
 		local bucket = by_desc[d]
 		if bucket == nil then bucket = {}; by_desc[d] = bucket end
@@ -228,37 +216,17 @@ function rt_sync_children(c, tag, parent, plan, after)
 	for _, bucket in pairs(by_desc) do
 		for _, ch in ipairs(bucket) do c:remove(ch) end
 	end
-	if complete then rt_align_children(c, parent, ordered) end
-end
-
--- 兩序列是否同序同物（以 record 參照逐一比對）。
-local function rt_same_order(a, b)
-	if #a ~= #b then return false end
-	for i = 1, #a do
-		if a[i] ~= b[i] then return false end
-	end
-	return true
-end
-
--- 子節點順序對齊：實際順序與 desired 一致時不動任何記錄；不一致時依
--- desired 順序逐一以 appendToEntry 重掛（同父重掛會把該記錄移到末尾，
--- 逐筆重掛即得 desired 順序），使既有與新增記錄都落在計畫位置——新增
--- 記錄原生只接在末尾，缺者補建後必須重掛才能排進計畫位置。
--- 重掛後仍不一致（如執行環境不支援同父搬移）計入 c.errors，不中斷後續。
-function rt_align_children(c, parent, desired)
-	if parent == nil or desired == nil then return end
-	if rt_same_order(rt_children(parent), desired) then return end
-	for _, rec in ipairs(desired) do
-		if not c:try(function() rec:appendToEntry(parent) end) then return end
-	end
-	if not rt_same_order(rt_children(parent), desired) then
-		c:fail("child order not aligned: " .. tostring(rp_desc(parent)))
+	if complete then
+		local okO, eO = ro_apply_order(parent, ordered)
+		if not okO then
+			c:fail(string.format("%s: %s", tostring(eO), tostring(rp_desc(parent))))
+		end
 	end
 end
 
 -- 以描述找 parent 的直接子記錄；找不到回傳 nil。
 function rt_child_by_desc(parent, desc)
-	for _, ch in ipairs(rt_children(parent)) do
+	for _, ch in ipairs(ro_children(parent)) do
 		if rp_desc(ch) == desc then return ch end
 	end
 	return nil
@@ -278,7 +246,7 @@ local function rt_level_plan(tag, parent, base)
 	for _, rec in ipairs(res.records) do
 		local spec = nt_read(tag, rec)
 		local offset = rp_offset_of(base, spec.Address)
-		local children = rt_children(rec)
+		local children = ro_children(rec)
 		if offset ~= nil or #children > 0 then
 			local item = { rec = rec, spec = spec, offset = offset, children = {} }
 			if #children > 0 then

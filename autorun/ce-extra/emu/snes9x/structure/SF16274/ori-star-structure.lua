@@ -35,7 +35,7 @@ end
 local function ori_index_by_address(plan, rec, stride)
 	local base = snes_base_address()
 	local delta
-	for _, ch in ipairs(rt_children(rec)) do
+	for _, ch in ipairs(ro_children(rec)) do
 		local cand = rp_offset_of(base, rp_prop(ch, "Address"))
 		local tpl = ori_plan_offset(plan, rp_desc(ch))
 		if cand ~= nil and tpl ~= nil then
@@ -51,7 +51,7 @@ end
 
 -- 子樹葉子節點數（無子層者計 1）；供收尾驗證比對模板與目標的欄位數。
 local function ori_leaf_count(rec)
-	local children = rt_children(rec)
+	local children = ro_children(rec)
 	if #children == 0 then return 1 end
 	local n = 0
 	for _, ch in ipairs(children) do n = n + ori_leaf_count(ch) end
@@ -64,7 +64,7 @@ function snes_update_ori_star()
 	oriLog:log_info("start",
 		"root=" .. ORI_ROOT_DESC, "template=" .. ORI_TEMPLATE_INDEX)
 	local root = rt_path_get({ { text = ORI_ROOT_DESC } })
-	local children = rt_children(root)
+	local children = ro_children(root)
 	if #children == 0 then error("no or-star nodes under: " .. ORI_ROOT_DESC, 2) end
 
 	-- 模板：ORI_TEMPLATE_INDEX 編號的節點；找不到即中止，不半套更新。
