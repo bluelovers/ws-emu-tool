@@ -39,8 +39,8 @@ importers:
         specifier: ^3.0.10
         version: 3.0.10
       ts-type:
-        specifier: ^3.0.23
-        version: 3.0.23(ts-toolbelt@9.6.0)
+        specifier: ^3.0.24
+        version: 3.0.24(ts-toolbelt@9.6.0)
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -81,6 +81,9 @@ importers:
       regexp-helper:
         specifier: ^2.0.1
         version: 2.0.1(ts-toolbelt@9.6.0)
+      ts-type:
+        specifier: ^3.0.24
+        version: 3.0.24(ts-toolbelt@9.6.0)
       tslib:
         specifier: '>=2.8.1'
         version: 2.9.1
@@ -169,20 +172,11 @@ packages:
   '@lazy-cjk/fullhalf@1.0.4':
     resolution: {integrity: sha512-FOv8aT+JMsWRnnVGxW85319XU3OzAVbVbzDp+7C+bCOupBZA2MWRRCm0m9LYPFVftzEHPGwfdvQ06a0ywPH4oA==}
 
-  '@lazy-cjk/jp-table-alias@2.0.1':
-    resolution: {integrity: sha512-KkEVVONywY9z+OUkgLyHQRyQ2Gdx69cB0nnuiQ3cVceorUAZ/E6H8qiMnkEByleE/LjjqHrG27uuVPuS707DWQ==}
-
   '@lazy-cjk/jp-table-alias@2.0.2':
     resolution: {integrity: sha512-P8/07LZUOdo5fyByDghtVGchDWELWD2uPe6HXbzdF/+lUeTAZbL6wug0jD0CoEZ7MCxufogC2QfHZlEUYq3rJw==}
 
-  '@lazy-cjk/jp-table-comparison@2.0.1':
-    resolution: {integrity: sha512-G5gLdRp4uySXhm6SQ9MeooCQial/EpAVDLatdyr8D/esQnVDWdRXdW0v7pTkZRV+v+QU43EiGgZOhrmAN9Psig==}
-
   '@lazy-cjk/jp-table-comparison@2.0.2':
     resolution: {integrity: sha512-rGVPUEA+kgWqxp2cbHJVYoZlj9ZBlZPJjmYdWyJ02HZjDEadEcejcTNAa2iHfeKWYlmrOwQLoj2rsLCUoJ78JA==}
-
-  '@lazy-cjk/jp-table-convert@2.0.1':
-    resolution: {integrity: sha512-LxatMf0RoyUQforr7q8W+WufCwLCkAs8zsdbv3/F5UPzfKUA9OcM6UXOGGu1n8uwDAqNSonn6ghDAnPAGP0Q6g==}
 
   '@lazy-cjk/jp-table-convert@2.0.2':
     resolution: {integrity: sha512-066Lj8eIrJJdL0yaJvS4+/Z2DagVX94WbF9ssfO7PrDVInZBZRcYPFkCkzCynf4seF5U7gFyqRdlfuEVw/H4bQ==}
@@ -196,9 +190,6 @@ packages:
   '@lazy-cjk/regexp-range-table@2.0.0':
     resolution: {integrity: sha512-5SHFXqKtV4WOVgwcXIvyk7feLYO6ciB0imWyQ39tKbc7ZBqC+NNK5cxYL/5Bdha4aRnHmwXyW8G5S9ixTg/wRg==}
 
-  '@lazy-cjk/static-build-zh-convert@2.0.0':
-    resolution: {integrity: sha512-qcTAAh3McIm9JTesnCdO8p25TGgFhTjnL/KDXBgT9ecGCwB9ZE7rMyij72ZTo91om1s51n4e+q3QBZd10FnDyw==}
-
   '@lazy-cjk/static-build-zh-convert@2.0.1':
     resolution: {integrity: sha512-e32KRt6lC9IEFhLyRokhrCYcTKYdIpwu58w89GhOyrft6RC9oPbigV1mEko56hoz1effkmdbBF2K4U3LhqIONg==}
 
@@ -208,29 +199,17 @@ packages:
   '@lazy-cjk/zh-convert-table@2.0.0':
     resolution: {integrity: sha512-LTcnSu05YqVNTajbPaG2x5EXTGhAWDGC6SsV7A9g2E8YZl9qsGkXo6LWJxsG6TtdSUMtNzDdrqgWB+VGMLwrgQ==}
 
-  '@lazy-cjk/zh-convert@2.0.0':
-    resolution: {integrity: sha512-P8kTfpNOtszwN7rfAS8e2qk+63dB4ZAHRdJ32agQob1VPwiTUDFojXvOU+tgfdtqbnrbxSj56HIRrM19zoMWEw==}
-
   '@lazy-cjk/zh-convert@2.0.1':
     resolution: {integrity: sha512-g8pTAEGbpUSyrjIl6iK6EqSpia0QSTHUYSkXgKMOQFSBS3ceiiXX+/7Kc1v2MnSda8LhVr1yfFKj+SMUa9ntyg==}
 
   '@lazy-cjk/zh-slugify@2.0.0':
     resolution: {integrity: sha512-OAFwXk9cLKuMT/umIhj8HHdTMALU27GAoSEVLCZKYJdZ8IDlYDqUZ4N/+yoaU4r2uQCa8yO7IFEMR9kZUXFbXQ==}
 
-  '@lazy-cjk/zh-table-alias@2.0.1':
-    resolution: {integrity: sha512-gKF+cku1FlWzLRULqlaRL67BkC72dY6p1XQZ22ZuK0PUI1j5vbtBlreLka8n+5LEAz+8JWnKOMiQiazLeYRjXg==}
-
   '@lazy-cjk/zh-table-alias@2.0.2':
     resolution: {integrity: sha512-qdd5z5+fD9aIrhpL1qdUGWVSZLCVyEyszS81p/2oe57R0IUxlx+rrXH3SnLdFNDkz+MVNtOH5LaEZfSzBT5TWw==}
 
-  '@lazy-cjk/zh-table-greedy@2.0.1':
-    resolution: {integrity: sha512-W8G/hxZHUVoC7TgEGTLSv7QAhNpO9o7dNg9rGxnE7KCASFoEb+yD+F+568Z06eJrizTJw1A0OrYk51FHLHuxDw==}
-
   '@lazy-cjk/zh-table-greedy@2.0.2':
     resolution: {integrity: sha512-HvRdzZJ68+BUWjP0tjaTlHgk+RHuA4CuuAxVIwqiUh1TYuF7Q9cviH1T2RypMIgEV885WJSuOsGtI77xRTvmeQ==}
-
-  '@lazy-cjk/zh-table-list@2.0.1':
-    resolution: {integrity: sha512-bcVH63K37bEQ2DU3Dqc7Zt0GXFB7XN1KRkhIjsqNY6f3x9MrLZv+XzMdyVOZ/UUwRXYlXXg/+3wfRfb0KMWTAQ==}
 
   '@lazy-cjk/zh-table-list@2.0.2':
     resolution: {integrity: sha512-fkRxg0agcQK6UEBVsF/wWVRXe8EnG9OmbKOS+3k2QEztz7MEHmsdoQA5JyJLW6CVpQdWH1M+iw/LvgWNKRa2Pw==}
@@ -769,8 +748,8 @@ packages:
   ts-toolbelt@9.6.0:
     resolution: {integrity: sha512-nsZd8ZeNUzukXPlJmTBwUAuABDe/9qtVDelJeT/qW0ow3ZS3BsQJtNkan1802aM9Uf68/Y8ljw86Hu0h5IUW3w==}
 
-  ts-type@3.0.23:
-    resolution: {integrity: sha512-KC+uekk7f8tJFNwCJCD6crXXf3nOp2bh/J8SxpKluYbTL8IuhsILDi74s2ScH4Fp/SCvh01gxlVs2KzQhyYLpQ==}
+  ts-type@3.0.24:
+    resolution: {integrity: sha512-NOlZgJLPCAmdr+/q48KXcGVzHe0Jmpi9dYaE/uHI/cotDZxJWvO24WQXTrSgO4qbuFlrTd/GFfZ6/2jQENxJoQ==}
     peerDependencies:
       ts-toolbelt: ^9.6.0
 
@@ -839,7 +818,7 @@ snapshots:
       compare-func: 2.0.0
       emoji-regex: 10.6.0
       q: 1.5.1
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
     transitivePeerDependencies:
       - ts-toolbelt
 
@@ -918,14 +897,6 @@ snapshots:
       deepmerge: 4.3.1
       uni-string: 2.0.10
 
-  '@lazy-cjk/jp-table-alias@2.0.1(ts-toolbelt@9.6.0)':
-    dependencies:
-      '@lazy-cjk/jp-table-convert': 2.0.1(ts-toolbelt@9.6.0)
-      array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
-      tslib: 2.9.1
-    transitivePeerDependencies:
-      - ts-toolbelt
-
   '@lazy-cjk/jp-table-alias@2.0.2(ts-toolbelt@9.6.0)':
     dependencies:
       '@lazy-cjk/jp-table-convert': 2.0.2(ts-toolbelt@9.6.0)
@@ -934,28 +905,11 @@ snapshots:
     transitivePeerDependencies:
       - ts-toolbelt
 
-  '@lazy-cjk/jp-table-comparison@2.0.1(ts-toolbelt@9.6.0)':
-    dependencies:
-      array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
-      tslib: 2.9.1
-      zero-width: 1.0.35
-    transitivePeerDependencies:
-      - ts-toolbelt
-
   '@lazy-cjk/jp-table-comparison@2.0.2(ts-toolbelt@9.6.0)':
     dependencies:
       array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
       tslib: 2.9.1
       zero-width: 1.0.35
-    transitivePeerDependencies:
-      - ts-toolbelt
-
-  '@lazy-cjk/jp-table-convert@2.0.1(ts-toolbelt@9.6.0)':
-    dependencies:
-      '@lazy-cjk/jp-table-comparison': 2.0.1(ts-toolbelt@9.6.0)
-      regexp-helper: 2.0.1(ts-toolbelt@9.6.0)
-      tslib: 2.9.1
-      uni-string: 2.0.10
     transitivePeerDependencies:
       - ts-toolbelt
 
@@ -971,24 +925,20 @@ snapshots:
   '@lazy-cjk/jp-table-voice@2.0.0(ts-toolbelt@9.6.0)':
     dependencies:
       array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - ts-toolbelt
 
   '@lazy-cjk/novel-filename@2.0.0(ts-toolbelt@9.6.0)':
     dependencies:
-      '@lazy-cjk/jp-table-convert': 2.0.1(ts-toolbelt@9.6.0)
-      '@lazy-cjk/zh-convert': 2.0.0(ts-toolbelt@9.6.0)
+      '@lazy-cjk/jp-table-convert': 2.0.2(ts-toolbelt@9.6.0)
+      '@lazy-cjk/zh-convert': 2.0.1(ts-toolbelt@9.6.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - ts-toolbelt
 
   '@lazy-cjk/regexp-range-table@2.0.0': {}
-
-  '@lazy-cjk/static-build-zh-convert@2.0.0':
-    dependencies:
-      tslib: 2.9.1
 
   '@lazy-cjk/static-build-zh-convert@2.0.1':
     dependencies:
@@ -1003,16 +953,6 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@lazy-cjk/zh-convert@2.0.0(ts-toolbelt@9.6.0)':
-    dependencies:
-      '@lazy-cjk/static-build-zh-convert': 2.0.0
-      array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
-      regexp-helper: 2.0.1(ts-toolbelt@9.6.0)
-      tslib: 2.9.1
-      uni-string: 2.0.10
-    transitivePeerDependencies:
-      - ts-toolbelt
-
   '@lazy-cjk/zh-convert@2.0.1(ts-toolbelt@9.6.0)':
     dependencies:
       '@lazy-cjk/static-build-zh-convert': 2.0.1
@@ -1025,19 +965,8 @@ snapshots:
 
   '@lazy-cjk/zh-slugify@2.0.0(ts-toolbelt@9.6.0)':
     dependencies:
-      '@lazy-cjk/zh-table-greedy': 2.0.1(ts-toolbelt@9.6.0)
-      '@lazy-cjk/zh-table-list': 2.0.1(ts-toolbelt@9.6.0)
-      tslib: 2.9.1
-    transitivePeerDependencies:
-      - ts-toolbelt
-
-  '@lazy-cjk/zh-table-alias@2.0.1(ts-toolbelt@9.6.0)':
-    dependencies:
-      '@lazy-cjk/jp-table-alias': 2.0.1(ts-toolbelt@9.6.0)
-      '@lazy-cjk/zh-convert': 2.0.0(ts-toolbelt@9.6.0)
-      array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
-      deepmerge-plus: 4.0.1(ts-toolbelt@9.6.0)
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      '@lazy-cjk/zh-table-greedy': 2.0.2(ts-toolbelt@9.6.0)
+      '@lazy-cjk/zh-table-list': 2.0.2(ts-toolbelt@9.6.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - ts-toolbelt
@@ -1048,34 +977,13 @@ snapshots:
       '@lazy-cjk/zh-convert': 2.0.1(ts-toolbelt@9.6.0)
       array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
       deepmerge-plus: 4.0.1(ts-toolbelt@9.6.0)
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
       tslib: 2.9.1
-    transitivePeerDependencies:
-      - ts-toolbelt
-
-  '@lazy-cjk/zh-table-greedy@2.0.1(ts-toolbelt@9.6.0)':
-    dependencies:
-      array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
-      tslib: 2.9.1
-      uni-string: 2.0.10
     transitivePeerDependencies:
       - ts-toolbelt
 
   '@lazy-cjk/zh-table-greedy@2.0.2(ts-toolbelt@9.6.0)':
     dependencies:
-      array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
-      tslib: 2.9.1
-      uni-string: 2.0.10
-    transitivePeerDependencies:
-      - ts-toolbelt
-
-  '@lazy-cjk/zh-table-list@2.0.1(ts-toolbelt@9.6.0)':
-    dependencies:
-      '@lazy-cjk/jp-table-alias': 2.0.1(ts-toolbelt@9.6.0)
-      '@lazy-cjk/jp-table-convert': 2.0.1(ts-toolbelt@9.6.0)
-      '@lazy-cjk/zh-convert': 2.0.0(ts-toolbelt@9.6.0)
-      '@lazy-cjk/zh-table-alias': 2.0.1(ts-toolbelt@9.6.0)
-      '@lazy-cjk/zh-table-greedy': 2.0.1(ts-toolbelt@9.6.0)
       array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
       tslib: 2.9.1
       uni-string: 2.0.10
@@ -1098,7 +1006,7 @@ snapshots:
   '@lazy-node/types-path@1.0.6(ts-toolbelt@9.6.0)':
     dependencies:
       '@types/node': 26.6.11
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - ts-toolbelt
@@ -1162,7 +1070,7 @@ snapshots:
   '@ts-type/package-dts@3.0.19(ts-toolbelt@9.6.0)':
     dependencies:
       '@types/semver': 7.8.0
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - ts-toolbelt
@@ -1221,7 +1129,7 @@ snapshots:
     dependencies:
       fs-extra: 11.4.1
       sort-object-keys2: 3.0.10
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
       tslib: 2.9.1
       upath2: 3.1.28(ts-toolbelt@9.6.0)
     transitivePeerDependencies:
@@ -1269,7 +1177,7 @@ snapshots:
 
   array-chunk-split@2.0.19(ts-toolbelt@9.6.0):
     dependencies:
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
     transitivePeerDependencies:
       - ts-toolbelt
 
@@ -1277,7 +1185,7 @@ snapshots:
     dependencies:
       deep-eql: 4.0.0
       lodash: 4.18.1
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
     transitivePeerDependencies:
       - ts-toolbelt
 
@@ -1296,18 +1204,18 @@ snapshots:
 
   cjk-conv@2.0.0(ts-toolbelt@9.6.0):
     dependencies:
-      '@lazy-cjk/jp-table-alias': 2.0.1(ts-toolbelt@9.6.0)
-      '@lazy-cjk/jp-table-comparison': 2.0.1(ts-toolbelt@9.6.0)
-      '@lazy-cjk/jp-table-convert': 2.0.1(ts-toolbelt@9.6.0)
+      '@lazy-cjk/jp-table-alias': 2.0.2(ts-toolbelt@9.6.0)
+      '@lazy-cjk/jp-table-comparison': 2.0.2(ts-toolbelt@9.6.0)
+      '@lazy-cjk/jp-table-convert': 2.0.2(ts-toolbelt@9.6.0)
       '@lazy-cjk/jp-table-voice': 2.0.0(ts-toolbelt@9.6.0)
       '@lazy-cjk/novel-filename': 2.0.0(ts-toolbelt@9.6.0)
       '@lazy-cjk/util': 2.0.0
-      '@lazy-cjk/zh-convert': 2.0.0(ts-toolbelt@9.6.0)
+      '@lazy-cjk/zh-convert': 2.0.1(ts-toolbelt@9.6.0)
       '@lazy-cjk/zh-convert-table': 2.0.0
       '@lazy-cjk/zh-slugify': 2.0.0(ts-toolbelt@9.6.0)
-      '@lazy-cjk/zh-table-alias': 2.0.1(ts-toolbelt@9.6.0)
-      '@lazy-cjk/zh-table-greedy': 2.0.1(ts-toolbelt@9.6.0)
-      '@lazy-cjk/zh-table-list': 2.0.1(ts-toolbelt@9.6.0)
+      '@lazy-cjk/zh-table-alias': 2.0.2(ts-toolbelt@9.6.0)
+      '@lazy-cjk/zh-table-greedy': 2.0.2(ts-toolbelt@9.6.0)
+      '@lazy-cjk/zh-table-list': 2.0.2(ts-toolbelt@9.6.0)
       array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
       tslib: 2.9.1
       uni-string: 2.0.10
@@ -1329,7 +1237,7 @@ snapshots:
 
   crlf-normalize@1.0.26(ts-toolbelt@9.6.0):
     dependencies:
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
     transitivePeerDependencies:
       - ts-toolbelt
 
@@ -1340,7 +1248,7 @@ snapshots:
   deepmerge-plus@4.0.1(ts-toolbelt@9.6.0):
     dependencies:
       is-mergeable-object: 1.1.1
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - ts-toolbelt
@@ -1359,7 +1267,7 @@ snapshots:
       isobject: 4.1.1
       set-value: 4.1.0
       split-string: 6.1.0
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - ts-toolbelt
@@ -1551,7 +1459,7 @@ snapshots:
   jsonc-handler@1.0.3(ts-toolbelt@9.6.0):
     dependencies:
       jsonc-parser: 3.3.1
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - ts-toolbelt
@@ -1700,7 +1608,7 @@ snapshots:
     dependencies:
       regexp-helper-core: 3.0.0
       regexp-support: 2.0.0(ts-toolbelt@9.6.0)
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - ts-toolbelt
@@ -1710,7 +1618,7 @@ snapshots:
       array-hyper-unique: 2.1.10(ts-toolbelt@9.6.0)
       regexp-parser-literal: 2.0.0(ts-toolbelt@9.6.0)
       regexpp2: 2.0.0
-      ts-type: 3.0.23(ts-toolbelt@9.6.0)
+      ts-type: 3.0.24(ts-toolbelt@9.6.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - ts-toolbelt
@@ -1798,7 +1706,7 @@ snapshots:
 
   ts-toolbelt@9.6.0: {}
 
-  ts-type@3.0.23(ts-toolbelt@9.6.0):
+  ts-type@3.0.24(ts-toolbelt@9.6.0):
     dependencies:
       '@types/node': 26.6.11
       ts-toolbelt: 9.6.0
