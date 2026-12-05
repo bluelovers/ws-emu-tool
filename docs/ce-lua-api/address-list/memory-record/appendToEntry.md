@@ -18,6 +18,6 @@ memoryrecord.appendToEntry(memrec)
 -- lib-ce/node-type/core.lua:115
 if parent ~= nil then rec:appendToEntry(parent) end
 
--- emu/snes9x/structure/SF16274/record-tools.lua:50
+-- lib-ce/record/record-tools.lua:47
 rec:appendToEntry(parent)
 ```

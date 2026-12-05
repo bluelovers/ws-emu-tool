@@ -1,4 +1,5 @@
-dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/SF16274/record-tools.lua]])
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-tools.lua]])
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/structure-plan.lua]])
 dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/node-type/init.lua]])
 local configPath = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/config/config-path.lua]])
 local cfgIo = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/config/cfg-io.lua]])
@@ -238,7 +239,7 @@ function snes_build_char_structure(opts)
 	end
 
 	-- 欄位同步：同描述既有欄位原位更新，缺者建立，模板沒有的多餘欄位直接刪除。
-	-- 位址重基與遞迴同步由共用層 rt_sync_subtree 處理，此處只給本結構的決策
+	-- 位址重基與遞迴同步由 structure-plan 的 rt_sync_subtree 處理，此處只給本結構的決策
 	-- （角色編號 × CHAR_STRIDE、不覆寫既有 Options、寫入後補寫 ddl）。
 	local function sync_fields(c_rec, idx)
 		rt_sync_subtree(c, ENUM_NT_TAGS.MemoryRecord, template_fields, c_rec,

@@ -18,6 +18,6 @@ memoryrecord.delete()
 -- lib-ce/node-type/core.lua:118
 pcall(function() rec:delete() end)
 
--- emu/snes9x/structure/SF16274/record-tools.lua:126
+-- lib-ce/record/record-tools.lua:116
 if pcall(function() r:delete() end) then
 ```

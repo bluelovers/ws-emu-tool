@@ -1,9 +1,11 @@
 -- 或星結構更新：以「000」模板的資料欄位，更新既存的或星節點（001、002…）。
 -- 只更新既存節點，不建立新的或星節點；欄位層級則與模板看齊（缺者補、多餘者刪）。
 -- 非編號命名的既有節點先以位址比對推回編號，納入更新並自動補上編號。
--- 決策（根描述、步長、模板編號）自持；模板計畫、位址重基、三位數索引解讀
--- 與遞迴同步由共用層 record-tools.lua 提供，與 char-structure.lua 共用同一套機制。
-dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/SF16274/record-tools.lua]])
+-- 決策（根描述、步長、模板編號）自持；三位數索引解讀與子節點同步由共用層
+-- record-tools.lua 提供，模板計畫、位址重基與遞迴同步由 structure-plan.lua
+-- 提供，與 char-structure.lua 共用同一套機制。
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/record/record-tools.lua]])
+dofile(getCheatEngineDir() .. [[autorun/ce-extra/emu/snes9x/structure/structure-plan.lua]])
 
 -- 或星根節點描述（CT 的 <Description>，CE 載入後不帶引號）。
 local ORI_ROOT_DESC = "或星 (offset=0x7F7571+N*0x30)"
