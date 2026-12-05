@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CheatTable } from '../lib/cheat-table';
+import { EnumPathWildcard } from '../lib/cheat-path';
 import { __ROOT_WS } from '../../../__root_ws';
 
 const ctPath = path.join(__ROOT_WS, 'file-ct/snes9x/SF16274_銀河戰國群雄傳.CT');
@@ -59,10 +60,10 @@ console.log('[15] fn throw -> FN_ERROR:', !fnErr.success && fnErr.error_code);
 const badRe = table.findEntries({ re: '(' });
 console.log('[16] invalid re rejected:', !badRe.success && badRe.error_code);
 
-const p1 = table.findEntryByPath({ steps: [{ text: '或星資訊' }, '*'] });
+const p1 = table.findEntryByPath({ steps: [{ text: '或星資訊' }, EnumPathWildcard.SINGLE] });
 console.log('[17] path text+*:', p1.success && `${p1.depth} -> ${p1.record.description}`);
 
-const p2 = table.findEntryByPath({ steps: [{ text: '或星資訊' }, '**', { re: '工業力' }] });
+const p2 = table.findEntryByPath({ steps: [{ text: '或星資訊' }, EnumPathWildcard.MULTI, { re: '工業力' }] });
 console.log('[18] path text+**+re:', p2.success && `${p2.depth} -> ${p2.record.description}`);
 
 const pAll = table.findEntryByPathAll({ steps: [{ re: '技術力' }] });

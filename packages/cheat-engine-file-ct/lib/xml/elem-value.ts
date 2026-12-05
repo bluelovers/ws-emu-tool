@@ -24,11 +24,23 @@ export interface IElementObject
 export type IElementObjectInput = IElementObject | XMLSerializedAsObject;
 
 /**
+ * 斷言輸入為合法的元素物件（非陣列的物件）
+ * @param elem - 要驗證的值
+ */
+function assertElementObject<T extends IElementObject>(elem: unknown): asserts elem is T
+{
+	if (typeof elem !== 'object' || Array.isArray(elem))
+	{
+		throw new TypeError()
+	}
+}
+
+/**
  * 將字串或元素物件統一轉換為 IElementObject 格式
  * @param elem - 字串或元素物件
  * @returns 規範化的元素物件
  */
-export function _toObject<T extends IElementObjectInput>(elem: string | T): Exclude<T, XMLSerializedAsObject> & IElementObject
+function _toObject<T extends IElementObjectInput>(elem: string | T): Exclude<T, XMLSerializedAsObject> & IElementObject
 {
 	if (typeof elem === 'string')
 	{
@@ -48,7 +60,7 @@ export function _toObject<T extends IElementObjectInput>(elem: string | T): Excl
  * @param value - 要設定的 CDATA 值
  * @returns 包含 CDATA 的元素物件
  */
-export function setElementCDATA<T extends IElementObjectInput>(elem: string | T, value: string): T & {
+function setElementCDATA<T extends IElementObjectInput>(elem: string | T, value: string): T & {
 	'$': string,
 }
 {
@@ -57,6 +69,18 @@ export function setElementCDATA<T extends IElementObjectInput>(elem: string | T,
 	elem['$'] = value;
 
 	return elem as any
+}
+
+/**
+ * 檢查元素是否包含 innerText 文字
+ * @param elem - 元素物件
+ * @returns 型別收窄為包含 innerText 的元素
+ */
+function existsElementInnerText<T extends IElementObjectInput>(elem: T): elem is T & {
+	'#': string,
+}
+{
+	return typeof elem['#']?.length === 'number'
 }
 
 /**
@@ -74,30 +98,6 @@ export function setElementInnerText<T extends IElementObjectInput>(elem: string 
 	elem['#'] = value;
 
 	return elem as any
-}
-
-/**
- * 檢查元素是否包含 CDATA 內容
- * @param elem - 元素物件
- * @returns 型別收窄為包含 CDATA 的元素
- */
-export function existsElementCDATA<T extends IElementObjectInput>(elem: T): elem is T & {
-	'$': string,
-}
-{
-	return typeof elem['$']?.length === 'number'
-}
-
-/**
- * 檢查元素是否包含 innerText 文字
- * @param elem - 元素物件
- * @returns 型別收窄為包含 innerText 的元素
- */
-export function existsElementInnerText<T extends IElementObjectInput>(elem: T): elem is T & {
-	'#': string,
-}
-{
-	return typeof elem['#']?.length === 'number'
 }
 
 /**
@@ -131,39 +131,4 @@ export function getElementText<T extends IElementObjectInput>(elem: string | T):
 	}
 
 	return elem['$'] ?? elem['#'] ?? elem as any
-}
-
-/**
- * 斷言輸入為合法的元素物件（非陣列的物件）
- * @param elem - 要驗證的值
- */
-export function assertElementObject<T extends IElementObject>(elem: unknown): asserts elem is T
-{
-	if (typeof elem !== 'object' || Array.isArray(elem))
-	{
-		throw new TypeError()
-	}
-}
-
-/**
- * 設定元素屬性，自動為普通名稱加上 @ 前綴
- * @param elem - 元素物件
- * @param key - 屬性名稱（可不帶 @ 前綴）
- * @param value - 屬性值
- * @returns 更新後的元素物件
- */
-export function setElementAttr<T extends IElementObject>(elem: T,
-	key: string,
-	value: string | number | boolean,
-): IElementObject
-{
-	assertElementObject(elem);
-
-	if (key !== '#' && key !== '$' && !key.startsWith('@'))
-	{
-		key = `@${key}`;
-	}
-
-	elem[key] = value?.toString();
-	return elem
 }
