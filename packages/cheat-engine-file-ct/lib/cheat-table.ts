@@ -2,18 +2,10 @@ import { XMLSerialized } from './xml/object';
 import { XMLSerializedAsObject } from 'xmlbuilder2/lib/interfaces';
 import { getElementText, setElementInnerText, setElementText } from './xml/elem-value';
 import { normalizeToArray } from './xml/object';
-import { zhRegExpWithPluginEnabled } from 'regexp-cjk-with-plugin-enabled';
-
-/**
- * 移除 CE 以雙引號包裹的描述外框，取得比對用的純描述文字
- *
- * @param description - 原始描述（可能帶外框引號）
- * @returns 去除引號後的描述
- */
-function stripDescriptionQuote(description: string): string
-{
-	return description.replace(/^"|"$/g, '')
-}
+import { compileZhRegExp } from './regexp/zh-regexp';
+import { stripDescriptionQuote } from './text/description';
+import { findEntryByPath, findEntryByPathAll } from './cheat-path';
+import type { IPathQuery, IPathQueryResult, IPathQueryAllResult } from './cheat-path';
 
 /**
  * 條目查詢條件，各欄位彼此為 AND 關係（對應 CE 位址清單的多條件掃描）
@@ -353,9 +345,7 @@ export class CheatTable extends XMLSerialized
 
 			try
 			{
-				regex = typeof re === 'string'
-					? new zhRegExpWithPluginEnabled(re)
-					: new zhRegExpWithPluginEnabled(re.source, re.flags);
+				regex = compileZhRegExp(re);
 			}
 			catch (e)
 			{
@@ -448,5 +438,29 @@ export class CheatTable extends XMLSerialized
 		}
 
 		return { success: true, total, limit, returned: records.length, records }
+	}
+
+	/**
+	 * 依路徑查詢單一條目（對應 CE get_record_by_path）
+	 * Query a single entry by path (mirrors CE get_record_by_path)
+	 *
+	 * @param query - 路徑查詢 / Path query
+	 * @returns 匹配結果或失敗資訊 / Match result or failure info
+	 */
+	findEntryByPath(query: IPathQuery): IPathQueryResult
+	{
+		return findEntryByPath(this, query)
+	}
+
+	/**
+	 * 依路徑查詢全部匹配（對應 CE get_record_by_path_all）
+	 * Query all path matches (mirrors CE get_record_by_path_all)
+	 *
+	 * @param query - 路徑查詢 / Path query
+	 * @returns 全部匹配結果或失敗資訊 / All match results or failure info
+	 */
+	findEntryByPathAll(query: IPathQuery): IPathQueryAllResult
+	{
+		return findEntryByPathAll(this, query)
 	}
 }

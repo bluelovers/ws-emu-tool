@@ -59,6 +59,36 @@ console.log('[15] fn throw -> FN_ERROR:', !fnErr.success && fnErr.error_code);
 const badRe = table.findEntries({ re: '(' });
 console.log('[16] invalid re rejected:', !badRe.success && badRe.error_code);
 
+const p1 = table.findEntryByPath({ steps: [{ text: '或星資訊' }, '*'] });
+console.log('[17] path text+*:', p1.success && `${p1.depth} -> ${p1.record.description}`);
+
+const p2 = table.findEntryByPath({ steps: [{ text: '或星資訊' }, '**', { re: '工業力' }] });
+console.log('[18] path text+**+re:', p2.success && `${p2.depth} -> ${p2.record.description}`);
+
+const pAll = table.findEntryByPathAll({ steps: [{ re: '技術力' }] });
+console.log('[19] path-all re:', pAll.success && `${pAll.total} results`);
+
+const pMiss = table.findEntryByPath({ steps: [{ text: '不存在的條目' }] });
+console.log('[20] path NOT_FOUND:', !pMiss.success && pMiss.error_code);
+
+const qText = table.findEntryByPath({ steps: [{ text: '陣營 (?)' }] });
+console.log('[21] text with ( ) ? metachars exact:', qText.success && qText.record.description);
+
+const qText2 = table.findEntryByPath({ steps: [{ text: '建造 建有數量 +6 ( 3 bytes ) 最大 999999' }] });
+console.log('[22] text with + ( ) metachars exact:', qText2.success && qText2.record.description);
+
+const qAnchored = table.findEntryByPath({ steps: [{ text: '陣營 (' }] });
+console.log('[23] partial text not over-matched:', !qAnchored.success && qAnchored.error_code);
+
+const qRe = table.findEntries({ re: '體力 \\(攻方' });
+console.log('[24] re treats .+? etc as regex:', qRe.success && `${qRe.total} -> ${qRe.records[0]?.description}`);
+
+const qReDot = table.findEntries({ re: '陣營.' });
+console.log('[25] re unescaped . matches one char:', qReDot.success && qReDot.total);
+
+const qReBad = table.findEntries({ re: '陣營 (?)' });
+console.log('[26] re unescaped ( ? rejected:', !qReBad.success && qReBad.error_code);
+
 if (!same || top.length === 0 || !group || !leaf
 	|| !byRe.success || byRe.total === 0
 	|| !byAddr.success || byAddr.total !== 1
@@ -66,7 +96,17 @@ if (!same || top.length === 0 || !group || !leaf
 	|| !byParent.success || byParent.total !== group?.children.length
 	|| !byFn.success || byFn.returned !== 5 || byFn.total < 5
 	|| !byAll.success
-	|| noCond.success || fnErr.success || badRe.success)
+	|| noCond.success || fnErr.success || badRe.success
+	|| !p1.success || p1.depth !== 2
+	|| !p2.success || p2.record.description !== '"工業力 (顯示)"'
+	|| !pAll.success || pAll.total !== byRe.total
+	|| pMiss.success
+	|| !qText.success || qText.record.description !== '"陣營 (?)"'
+	|| !qText2.success
+	|| qAnchored.success
+	|| !qRe.success || qRe.total === 0
+	|| !qReDot.success || qReDot.total === 0
+	|| qReBad.success)
 {
 	console.error('FAILED');
 	process.exit(1);
