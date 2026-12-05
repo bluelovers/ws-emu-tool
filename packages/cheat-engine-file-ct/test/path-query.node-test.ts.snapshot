@@ -1,0 +1,103 @@
+exports[`全數路徑查詢 1`] = `
+{
+  "total": 7
+}
+`;
+
+exports[`單一路徑查詢 > 完全比對含加號與括號 1`] = `
+{
+  "success": true,
+  "depth": 1,
+  "record": "\\"建造 建有數量 +6 ( 3 bytes ) 最大 999999\\"",
+  "path": [
+    {
+      "index": 1,
+      "description": "建造 建有數量 +6 ( 3 bytes ) 最大 999999",
+      "wildcard": null,
+      "matched": 1
+    }
+  ]
+}
+`;
+
+exports[`單一路徑查詢 > 完全比對含魔術字元 1`] = `
+{
+  "success": true,
+  "depth": 1,
+  "record": "\\"陣營 (?)\\"",
+  "path": [
+    {
+      "index": 1,
+      "description": "陣營 (?)",
+      "wildcard": null,
+      "matched": 61
+    }
+  ]
+}
+`;
+
+exports[`單一路徑查詢 > 文字加萬用步驟 1`] = `
+{
+  "success": true,
+  "depth": 2,
+  "record": "\\"技術力 (顯示)\\"",
+  "path": [
+    {
+      "index": 1,
+      "description": "或星資訊",
+      "wildcard": null,
+      "matched": 1
+    },
+    {
+      "index": 2,
+      "description": "技術力 (顯示)",
+      "wildcard": "*",
+      "matched": 2
+    }
+  ]
+}
+`;
+
+exports[`單一路徑查詢 > 文字加跳層與正則 1`] = `
+{
+  "success": true,
+  "depth": 3,
+  "record": "\\"工業力 (顯示)\\"",
+  "path": [
+    {
+      "index": 1,
+      "description": "或星資訊",
+      "wildcard": null,
+      "matched": 1
+    },
+    {
+      "index": 2,
+      "description": "**",
+      "wildcard": "**",
+      "matched": null
+    },
+    {
+      "index": 3,
+      "description": "工業力 (顯示)",
+      "wildcard": null,
+      "matched": 1
+    }
+  ]
+}
+`;
+
+exports[`單一路徑查詢 > 查無匹配 1`] = `
+{
+  "success": false,
+  "error": "No match at step 1",
+  "error_code": "NOT_FOUND"
+}
+`;
+
+exports[`單一路徑查詢 > 部分字串不誤配 1`] = `
+{
+  "success": false,
+  "error": "No match at step 1",
+  "error_code": "NOT_FOUND"
+}
+`;

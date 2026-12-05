@@ -1,0 +1,67 @@
+exports[`條件查詢 > fn 與 limit 1`] = `
+{
+  "success": true,
+  "total": 124,
+  "limit": 5,
+  "returned": 5
+}
+`;
+
+exports[`條件查詢 > re any-char 語意 1`] = `
+{
+  "success": true,
+  "total": 61,
+  "limit": null,
+  "returned": 61
+}
+`;
+
+exports[`條件查詢 > re 描述正則 1`] = `
+{
+  "success": true,
+  "total": 7,
+  "limit": null,
+  "returned": 7
+}
+`;
+
+exports[`條件查詢 > re 逸出括號 1`] = `
+{
+  "success": true,
+  "total": 1,
+  "limit": null,
+  "returned": 1
+}
+`;
+
+exports[`錯誤回報 > fn 拋錯 1`] = `
+{
+  "success": false,
+  "error": "fn raised: Error: boom",
+  "error_code": "FN_ERROR"
+}
+`;
+
+exports[`錯誤回報 > 空查詢 1`] = `
+{
+  "success": false,
+  "error": "re, parentId, addr or fn required",
+  "error_code": "INVALID_PARAMS"
+}
+`;
+
+exports[`錯誤回報 > 非法正則 1`] = `
+{
+  "success": false,
+  "error": "Invalid regexp: (",
+  "error_code": "INVALID_PARAMS"
+}
+`;
+
+exports[`錯誤回報 > 非法正則（未逸出括號） 1`] = `
+{
+  "success": false,
+  "error": "Invalid regexp: 陣營 (?)",
+  "error_code": "INVALID_PARAMS"
+}
+`;
