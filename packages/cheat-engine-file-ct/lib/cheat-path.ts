@@ -175,30 +175,30 @@ export type INormStep = INormWildcardStep | INormConditionStep;
  * 路徑標準化結果
  */
 export type INormalizeResult =
-	| { ok: true, steps: INormStep[], maxDepth: number }
-	| { ok: false, error: string }
+	| { success: true, steps: INormStep[], maxDepth: number }
+	| { success: false, error: string }
 
 /**
  * 單一步驟標準化結果
  */
 export type IPathStepNormalizeResult =
-	| { ok: true, step: INormStep }
-	| { ok: false, error: string }
+	| { success: true, step: INormStep }
+	| { success: false, error: string }
 
 /**
  * 判斷路徑標準化結果是否失敗，並以型別守衛 (Type Guard) 收窄至失敗分支
  */
-export function _isNormalizeResultError(result: ITSAnyOfUnion<INormalizeResult>): result is Exclude<INormalizeResult, { ok: true }>
+export function _isNormalizeResultError(result: ITSAnyOfUnion<INormalizeResult>): result is Exclude<INormalizeResult, { success: true }>
 {
-	return !result.ok;
+	return !result.success;
 }
 
 /**
  * 判斷單一步驟標準化結果是否失敗，並以型別守衛 (Type Guard) 收窄至失敗分支
  */
-export function _isPathStepNormalizeResultError(result: IPathStepNormalizeResult): result is Exclude<IPathStepNormalizeResult, { ok: true }>
+export function _isPathStepNormalizeResultError(result: IPathStepNormalizeResult): result is Exclude<IPathStepNormalizeResult, { success: true }>
 {
-	return !result.ok;
+	return !result.success;
 }
 
 /**
@@ -216,31 +216,31 @@ function normalizePathStep(step: unknown, at: number): IPathStepNormalizeResult
 {
 	if (step === EnumPathWildcard.SINGLE || step === EnumPathWildcard.MULTI)
 	{
-		return { ok: true, step: { kind: EnumPathStepKind.WILDCARD, wildcard: step } }
+		return { success: true, step: { kind: EnumPathStepKind.WILDCARD, wildcard: step } }
 	}
 
 	if (typeof step !== 'object' || step === null || Array.isArray(step))
 	{
-		return { ok: false, error: `steps[${at}] must be an object, ${EnumPathWildcard.SINGLE} / ${EnumPathWildcard.MULTI} or { text = ... } / { wildcard = ... }` }
+		return { success: false, error: `steps[${at}] must be an object, ${EnumPathWildcard.SINGLE} / ${EnumPathWildcard.MULTI} or { text = ... } / { wildcard = ... }` }
 	}
 
 	const raw = step as Record<string, unknown>;
 
 	if (raw['parentId'] !== undefined)
 	{
-		return { ok: false, error: 'parentId is set by the path' }
+		return { success: false, error: 'parentId is set by the path' }
 	}
 	if (raw['fn'] !== undefined && typeof raw['fn'] !== 'function')
 	{
-		return { ok: false, error: `fn must be a function at steps[${at}]` }
+		return { success: false, error: `fn must be a function at steps[${at}]` }
 	}
 	if (raw['addr'] !== undefined && typeof raw['addr'] !== 'string' && typeof raw['addr'] !== 'number')
 	{
-		return { ok: false, error: `addr must be a string or number at steps[${at}]` }
+		return { success: false, error: `addr must be a string or number at steps[${at}]` }
 	}
 	if (raw['addrComputed'] !== undefined && typeof raw['addrComputed'] !== 'string' && typeof raw['addrComputed'] !== 'number')
 	{
-		return { ok: false, error: `addrComputed must be a string or number at steps[${at}]` }
+		return { success: false, error: `addrComputed must be a string or number at steps[${at}]` }
 	}
 
 	const text = raw['text'];
@@ -250,37 +250,37 @@ function normalizePathStep(step: unknown, at: number): IPathStepNormalizeResult
 
 	if (hasText && hasWildcard)
 	{
-		return { ok: false, error: `text and wildcard are mutually exclusive at steps[${at}]` }
+		return { success: false, error: `text and wildcard are mutually exclusive at steps[${at}]` }
 	}
 
 	if (hasWildcard)
 	{
 		if (wildcard !== EnumPathWildcard.SINGLE && wildcard !== EnumPathWildcard.MULTI)
 		{
-			return { ok: false, error: `steps[${at}].wildcard must be ${EnumPathWildcard.SINGLE} or ${EnumPathWildcard.MULTI}` }
+			return { success: false, error: `steps[${at}].wildcard must be ${EnumPathWildcard.SINGLE} or ${EnumPathWildcard.MULTI}` }
 		}
 		for (const key of Object.keys(raw))
 		{
 			if (key !== 'wildcard')
 			{
-				return { ok: false, error: `wildcard step at steps[${at}] must only contain the wildcard key` }
+				return { success: false, error: `wildcard step at steps[${at}] must only contain the wildcard key` }
 			}
 		}
-		return { ok: true, step: { kind: EnumPathStepKind.WILDCARD, wildcard } }
+		return { success: true, step: { kind: EnumPathStepKind.WILDCARD, wildcard } }
 	}
 
 	if (hasText)
 	{
 		if (typeof text !== 'string')
 		{
-			return { ok: false, error: `steps[${at}].text must be a string` }
+			return { success: false, error: `steps[${at}].text must be a string` }
 		}
 		if (raw['re'] !== undefined)
 		{
-			return { ok: false, error: `text and re are mutually exclusive at steps[${at}]` }
+			return { success: false, error: `text and re are mutually exclusive at steps[${at}]` }
 		}
 		return {
-			ok: true,
+			success: true,
 			step: {
 				kind: EnumPathStepKind.CONDITION,
 				re: compileZhRegExp(buildZhTextPattern(text)),
@@ -297,7 +297,7 @@ function normalizePathStep(step: unknown, at: number): IPathStepNormalizeResult
 		const reInput = raw['re'];
 		if (typeof reInput !== 'string' && !(reInput instanceof RegExp))
 		{
-			return { ok: false, error: `re must be a string or RegExp at steps[${at}]` }
+			return { success: false, error: `re must be a string or RegExp at steps[${at}]` }
 		}
 		try
 		{
@@ -305,12 +305,12 @@ function normalizePathStep(step: unknown, at: number): IPathStepNormalizeResult
 		}
 		catch
 		{
-			return { ok: false, error: `Invalid regexp at steps[${at}]: ${reInput}` }
+			return { success: false, error: `Invalid regexp at steps[${at}]: ${reInput}` }
 		}
 	}
 
 	return {
-		ok: true,
+		success: true,
 		step: {
 			kind: EnumPathStepKind.CONDITION,
 			re,
@@ -332,13 +332,13 @@ export function normalizePathQuery(query: IPathQuery): INormalizeResult
 {
 	if (!query || !Array.isArray(query.steps) || query.steps.length === 0)
 	{
-		return { ok: false, error: 'steps must be a non-empty array' }
+		return { success: false, error: 'steps must be a non-empty array' }
 	}
 
 	const maxDepth = query.maxDepth ?? 2;
 	if (typeof maxDepth !== 'number' || !Number.isInteger(maxDepth) || maxDepth < 0)
 	{
-		return { ok: false, error: 'maxDepth must be a non-negative integer' }
+		return { success: false, error: 'maxDepth must be a non-negative integer' }
 	}
 
 	const steps: INormStep[] = [];
@@ -360,16 +360,16 @@ export function normalizePathQuery(query: IPathQuery): INormalizeResult
 		{
 			if (i === steps.length - 1)
 			{
-				return { ok: false, error: `path must not end with ${EnumPathWildcard.MULTI}` }
+				return { success: false, error: `path must not end with ${EnumPathWildcard.MULTI}` }
 			}
 			if (steps[i + 1].kind === EnumPathStepKind.WILDCARD)
 			{
-				return { ok: false, error: `${EnumPathWildcard.MULTI} cannot be followed by a wildcard at steps[${i + 2}]` }
+				return { success: false, error: `${EnumPathWildcard.MULTI} cannot be followed by a wildcard at steps[${i + 2}]` }
 			}
 		}
 	}
 
-	return { ok: true, steps, maxDepth }
+	return { success: true, steps, maxDepth }
 }
 
 /**

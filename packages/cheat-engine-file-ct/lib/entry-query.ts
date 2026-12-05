@@ -67,15 +67,15 @@ interface ICompiledEntryQuery extends Omit<IEntryQuery, 're'>
  * 查詢條件編譯結果
  */
 type ICompileEntryQueryResult =
-	| { ok: true, conds: ICompiledEntryQuery }
-	| { ok: false, error: string }
+	| { success: true, conds: ICompiledEntryQuery }
+	| { success: false, error: string }
 
 /**
  * 判斷查詢條件編譯結果是否失敗，並以型別守衛 (Type Guard) 收窄至失敗分支
  */
-function _isCompileEntryQueryError(result: ICompileEntryQueryResult): result is Exclude<ICompileEntryQueryResult, { ok: true }>
+function _isCompileEntryQueryError(result: ICompileEntryQueryResult): result is Exclude<ICompileEntryQueryResult, { success: true }>
 {
-	return !result.ok;
+	return !result.success;
 }
 
 /**
@@ -91,7 +91,7 @@ function compileEntryQuery(query: IEntryQuery): ICompileEntryQueryResult
 
 	if (re === undefined && addr === undefined && addrComputed === undefined && parentId === undefined && fn === undefined)
 	{
-		return { ok: false, error: 're, parentId, addr, addrComputed or fn required' }
+		return { success: false, error: 're, parentId, addr, addrComputed or fn required' }
 	}
 
 	let regex: RegExp | undefined;
@@ -99,7 +99,7 @@ function compileEntryQuery(query: IEntryQuery): ICompileEntryQueryResult
 	{
 		if (typeof re !== 'string' && !(re instanceof RegExp))
 		{
-			return { ok: false, error: 're must be a string or RegExp' }
+			return { success: false, error: 're must be a string or RegExp' }
 		}
 
 		try
@@ -108,31 +108,31 @@ function compileEntryQuery(query: IEntryQuery): ICompileEntryQueryResult
 		}
 		catch
 		{
-			return { ok: false, error: `Invalid regexp: ${re}` }
+			return { success: false, error: `Invalid regexp: ${re}` }
 		}
 	}
 
 	if (addr !== undefined && typeof addr !== 'string' && typeof addr !== 'number')
 	{
-		return { ok: false, error: 'addr must be a string or number' }
+		return { success: false, error: 'addr must be a string or number' }
 	}
 
 	if (addrComputed !== undefined && typeof addrComputed !== 'string' && typeof addrComputed !== 'number')
 	{
-		return { ok: false, error: 'addrComputed must be a string or number' }
+		return { success: false, error: 'addrComputed must be a string or number' }
 	}
 
 	if (parentId !== undefined && typeof parentId !== 'number')
 	{
-		return { ok: false, error: 'parentId must be a number' }
+		return { success: false, error: 'parentId must be a number' }
 	}
 
 	if (fn !== undefined && typeof fn !== 'function')
 	{
-		return { ok: false, error: 'fn must be a function' }
+		return { success: false, error: 'fn must be a function' }
 	}
 
-	return { ok: true, conds: { regex, addr, addrComputed, parentId, fn, limit } }
+	return { success: true, conds: { regex, addr, addrComputed, parentId, fn, limit } }
 }
 
 /**
