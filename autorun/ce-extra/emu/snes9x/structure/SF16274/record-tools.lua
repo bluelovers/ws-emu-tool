@@ -1,6 +1,6 @@
 -- 結構建立的 record 共用工具：路徑查找、扁平走訪、三位數索引解讀、掛載、
 -- 子層列舉、退役剪枝、同步計數，以及 spec 建立／原位更新否則建立／
--- 子節點同步等機制；根描述、步長、模板編號與保底選項等結構決策由各
+-- 子節點同步與順序對齊等機制；根描述、步長、模板編號與保底選項等結構決策由各
 -- structure 腳本自持，描述取得一律用 record-path 的 rp_desc。
 -- 依賴 record-path 的 rp_* 與 get_record_by_path、node-type 的 nt_* 與 opt_merge、
 -- lib/table 的 shallowCopy；呼叫端未先載入時自行補載。
@@ -187,7 +187,9 @@ end
 
 -- 子節點同步：依計畫對應既有子節點——同描述原位更新、缺者建立、計畫外
 -- 多餘者直接刪除；計畫項目以 spec.Description 對應，spec 寫入節點，
--- after(rec, item) 於寫入後補寫（可 nil）。失敗只計錯不中斷。
+-- after(rec, item) 於寫入後補寫（可 nil）。完成後以 rt_align_children
+-- 將子節點順序對齊計畫（新增節點原生接在末尾，需重掛到位）。
+-- 失敗只計錯不中斷。
 function rt_sync_children(c, tag, parent, plan, after)
 	local by_desc = {}
 	for _, ch in ipairs(rt_children(parent)) do
@@ -196,10 +198,14 @@ function rt_sync_children(c, tag, parent, plan, after)
 		if bucket == nil then bucket = {}; by_desc[d] = bucket end
 		bucket[#bucket + 1] = ch
 	end
+	-- ordered 為計畫順序下的實際節點；任一建立失敗即跳過順序對齊
+	-- （建立失敗已計入 errors，避免以不完整序列誤報順序錯誤）。
+	local ordered, complete = {}, true
 	for _, item in ipairs(plan) do
 		local bucket = by_desc[tostring(item.spec.Description or "")]
 		local fr = bucket and table.remove(bucket, 1)
 		if fr ~= nil then
+			ordered[#ordered + 1] = fr
 			c:try_write(function()
 				local changed = rt_is_changed(tag, fr, item.spec)
 				nt_write(tag, fr, item.spec)
@@ -207,14 +213,46 @@ function rt_sync_children(c, tag, parent, plan, after)
 				if changed then c.changed = c.changed + 1 end
 			end)
 		else
+			local rec
 			c:try_create(function()
-				local rec = nt_create(tag, item.spec, parent)
+				rec = nt_create(tag, item.spec, parent)
 				if after then after(rec, item) end
 			end)
+			if rec ~= nil then
+				ordered[#ordered + 1] = rec
+			else
+				complete = false
+			end
 		end
 	end
 	for _, bucket in pairs(by_desc) do
 		for _, ch in ipairs(bucket) do c:remove(ch) end
+	end
+	if complete then rt_align_children(c, parent, ordered) end
+end
+
+-- 兩序列是否同序同物（以 record 參照逐一比對）。
+local function rt_same_order(a, b)
+	if #a ~= #b then return false end
+	for i = 1, #a do
+		if a[i] ~= b[i] then return false end
+	end
+	return true
+end
+
+-- 子節點順序對齊：實際順序與 desired 一致時不動任何記錄；不一致時依
+-- desired 順序逐一以 appendToEntry 重掛（同父重掛會把該記錄移到末尾，
+-- 逐筆重掛即得 desired 順序），使既有與新增記錄都落在計畫位置——新增
+-- 記錄原生只接在末尾，缺者補建後必須重掛才能排進計畫位置。
+-- 重掛後仍不一致（如執行環境不支援同父搬移）計入 c.errors，不中斷後續。
+function rt_align_children(c, parent, desired)
+	if parent == nil or desired == nil then return end
+	if rt_same_order(rt_children(parent), desired) then return end
+	for _, rec in ipairs(desired) do
+		if not c:try(function() rec:appendToEntry(parent) end) then return end
+	end
+	if not rt_same_order(rt_children(parent), desired) then
+		c:fail("child order not aligned: " .. tostring(rp_desc(parent)))
 	end
 end
 

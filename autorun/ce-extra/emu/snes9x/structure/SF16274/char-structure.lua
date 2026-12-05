@@ -7,7 +7,7 @@ local cfgIo = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib-ce/config/cfg
 local CHAR_STRIDE = 0x50
 -- 每組角色數。
 local GROUP_SIZE = 10
--- 無既有編號可收割時的預設角色數。
+-- 缺省建置範圍的角色數：自動範圍至少取到此值。
 local DEFAULT_COUNT = 60
 -- 模板角色編號：結構取自 [root > 000]。
 local TEMPLATE_INDEX = "000"
@@ -33,7 +33,8 @@ end
 
 -- 角色結構產生邏輯。
 --
---   opts.count      建置範圍 001..count；缺省取既有最大編號，再缺省 60。
+--   opts.count      建置範圍 001..count；缺省取既有最大編號與 60 的較大者
+--                   （既有編號超出 60 時保留其範圍）。
 --                   給定值小於既有編號時，超出範圍的角色會被退役移除。
 --   opts.root_desc  根分組描述，缺省 ROOT_DESC。
 --   opts.name_map   true：角色名先以 CHAR_MAP_FILE_PATH 的對應表覆蓋收割
@@ -48,7 +49,8 @@ end
 --      沒有既有名稱的維持純三位數編號。
 --   3. 節點已存在時原位更新：區段群組、角色與模板欄位依編號／描述對應，
 --      以編輯方式寫入描述、位址與選項，不刪除重建，record ID 與熱鍵等
---      引用得以保留；既有欄位維持原顯示位置，新增欄位接在末尾。
+--      引用得以保留；欄位順序一律對齊模板計畫，新增欄位補建在計畫位置
+--      （順序機制見 rt_align_children）。
 --   4. 只退役超出範圍的角色、非預期區段群組、落選的重複編號與模板沒有
 --      的多餘欄位；000、其他角色節點、非數字命名的既有記錄一律保留。
 --   5. 退役以刪除父記錄完成，子層一併移除；被退役記錄的 record ID 會改變
@@ -141,8 +143,9 @@ function snes_build_char_structure(opts)
 		return names[idx] or string.format("%03d", idx)
 	end
 
-	-- 重建範圍：opts.count 優先，其次既有最大編號，最後 DEFAULT_COUNT。
-	local count = opts.count or (max_idx > 0 and max_idx) or DEFAULT_COUNT
+	-- 重建範圍：opts.count 優先；缺省取既有最大編號與 DEFAULT_COUNT 的較大者，
+	-- 使結構至少完整建置到 DEFAULT_COUNT（既有編號超出時保留其範圍）。
+	local count = opts.count or math.max(max_idx, DEFAULT_COUNT)
 	count = tonumber(count)
 	if count == nil or count ~= math.floor(count) or not (count > 0) then
 		error("opts.count must be a positive integer", 2)
