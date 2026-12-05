@@ -6,7 +6,9 @@
 -- （{ moHideChildren = true, ... }），過程中不做排序。
 -- 排序只發生在寫入序列化（opt_format）：依欄位定義的 values 排出
 -- flags 字串，不保留輸入的既有排序；values 由呼叫端自欄位定義取得
--- （如 NT_TYPES.MemoryRecord 的 Options.values）。
+-- （如 NT_TYPES.MemoryRecord 的 Options.values），可為陣列或 ENUM_* 唯讀代理。
+-- 依賴 lib/syntax/enum 的 enumPairs；呼叫端未先載入時自行補載。
+local enum = dofile(getCheatEngineDir() .. [[autorun/ce-extra/lib/syntax/enum.lua]])
 -- 舊版（*_list）：保留輸入順序的陣列邏輯，僅供仍需原順序的既有呼叫端。
 
 -- 共用：字串拆解（去方括號、依逗號切斷、去空白），回傳名稱陣列。
@@ -89,11 +91,21 @@ function opt_remove(v, remove)
 	return set
 end
 
+-- values 迭代器：enum（enumCreate 的唯讀代理）以 enum.enumPairs 取——唯讀
+-- 代理在 Lua 5.1 的 raw ipairs 下取不到項目；其餘（陣列／nil）沿用 ipairs。
+-- enum 以陣列建立時，來源索引升冪即定義順序。
+local function opt_values_iter(values)
+	if values == nil then return ipairs({}) end
+	local ok, iter, state, ctl = pcall(enum.enumPairs, values)
+	if ok then return iter, state, ctl end
+	return ipairs(values)
+end
+
 -- 寫入序列化：具名表轉 flags 字串，依 values 定義排序；
 -- values 未收錄的名稱依遭遇順序墊在尾端。
 function opt_format(set, values)
 	local out, seen = {}, {}
-	for _, name in ipairs(values or {}) do
+	for _, name in opt_values_iter(values) do
 		if set[name] then out[#out + 1] = name end
 		seen[name] = true
 	end
