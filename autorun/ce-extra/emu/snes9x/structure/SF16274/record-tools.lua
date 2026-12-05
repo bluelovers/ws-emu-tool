@@ -125,9 +125,14 @@ function rt_counter()
 	return c
 end
 
--- 群組標頭類 spec：群組標頭 + 既有設定併入保留，floor 為必含的保底選項。
+-- 群組標頭類 record 的公用預設選項：允許手動展開與摺疊（所有分組一律含）。
+local GROUP_DEFAULT_OPTION = "moAllowManualCollapseAndExpand"
+
+-- 群組標頭類 spec：群組標頭 + 既有設定併入保留，一律併入公用預設
+-- GROUP_DEFAULT_OPTION，floor 為呼叫端給定的保底選項。
 function rt_group_spec(desc, opts, floor)
-	return { Description = desc, GroupHeader = true, Options = opt_merge(opts, floor) }
+	return { Description = desc, GroupHeader = true,
+		Options = opt_merge(opts, floor, GROUP_DEFAULT_OPTION) }
 end
 
 -- 角色節點標頭 spec：僅 floor 保底選項，不併入既有設定。

@@ -13,8 +13,13 @@ local DEFAULT_COUNT = 60
 local TEMPLATE_INDEX = "000"
 -- 區段群組設定值來源：此群組存在時，其設定供其他區段群組繼承。
 local GROUP_SRC_DESC = "001-010"
--- 群組標頭類 record（區段群組／其他角色／角色）寫入時的最小選項。
+-- 群組標頭類 record（區段群組／其他角色／角色）寫入時的保底選項。
 local GROUP_MIN_OPTION = "moManualExpandCollapse"
+-- 區段群組（其他角色下的 001-010 等）追加的預設選項：收合時隱藏子層。
+local SEG_GROUP_OPTION = "moAlwaysHideChildren"
+-- 區段群組保底＝GROUP_MIN_OPTION＋SEG_GROUP_OPTION（選項字串以逗號分隔供
+-- opt_parse 拆解；公用預設 GROUP_DEFAULT_OPTION 由 rt_group_spec 統一併入）。
+local SEG_GROUP_FLOOR = GROUP_MIN_OPTION .. ", " .. SEG_GROUP_OPTION
 -- 根分組描述：預設 root_desc 與其餘取用處皆引用此常數，改名只動這一行。
 local ROOT_DESC = "角色 0x50"
 -- 「其他角色」節點描述。
@@ -57,7 +62,8 @@ end
 --      （依附舊 ID 的熱鍵／外部引用會失效）。
 --   6. 群組類設定值：其他角色保留自身設定；區段群組以 "001-010"（存在時）
 --      為設定值來源，其餘群組繼承之，無來源時保留自身設定；
---      群組標頭類 record 寫入時至少含 moManualExpandCollapse。
+--      群組標頭類 record 寫入時的保底與預設選項：公用預設見 record-tools
+--      的 GROUP_DEFAULT_OPTION，其餘見 GROUP_MIN_OPTION、SEG_GROUP_OPTION。
 --   7. 模板欄位的選項設定隨欄位寫入：record Options（如 moManualExpandCollapse）
 --      一併寫入；DropDownList 節點（項目清單及其選項）在欄位同步後補寫，
 --      失敗只計入 errors 且欄位保留，不中斷後續同步。
@@ -194,10 +200,15 @@ function snes_build_char_structure(opts)
 		if not e.keep then stale[#stale + 1] = e.rec end
 	end
 
-	-- 群組類 spec（區段群組／其他角色）：群組標頭 + 既有設定併入保留，
-	-- 一律至少含 moManualExpandCollapse；角色節點僅保底選項。
+	-- 群組類 spec：群組標頭 + 既有設定併入保留；區段群組另含 SEG_GROUP_FLOOR，
+	-- 其餘分組僅 GROUP_MIN_OPTION 保底；公用預設 GROUP_DEFAULT_OPTION 由
+	-- rt_group_spec 統一併入，角色節點（header_spec）走同一路徑。
 	local function group_spec(desc, opts)
 		return rt_group_spec(desc, opts, GROUP_MIN_OPTION)
+	end
+
+	local function seg_group_spec(desc, opts)
+		return rt_group_spec(desc, opts, SEG_GROUP_FLOOR)
 	end
 
 	local function header_spec(desc)
@@ -248,7 +259,7 @@ function snes_build_char_structure(opts)
 			g_opts = rp_prop(ge.rec, "Options")
 		end
 		local g_rec = rt_ensure(c, ge ~= nil and ge.rec or nil, ENUM_NT_TAGS.MemoryRecord,
-			group_spec(g_desc, g_opts), others_rec)
+			seg_group_spec(g_desc, g_opts), others_rec)
 
 		for idx = g_from, g_to do
 			charLog:log_beat(beat)
